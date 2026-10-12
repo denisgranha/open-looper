@@ -32,12 +32,23 @@ docs/DESIGN.md        Decisiones de diseño, limitaciones y roadmap
    a la ruta de búsqueda, para que los `[v8]` encuentren los scripts.
 2. En Live, arrastra un **Max Audio Effect** a la pista **Master** y pulsa el
    botón de editar.
-3. En el editor de Max, abre `devices/OpenLooperMaster.maxpat` (*File → Open*),
-   selecciona todo (⌘A), copia y pégalo en el device vacío (borra antes su
-   contenido por defecto). Guarda como `devices/OpenLooperMaster.amxd`.
-4. Repite con `devices/OpenLooperTrack.maxpat` → `devices/OpenLooperTrack.amxd`.
-   El device de pista también es un *Audio Effect*: funciona tanto en pistas de
-   audio como en pistas MIDI (colócalo después del instrumento).
+3. En el editor del device vacío, borra su contenido por defecto (⌘A y
+   suprimir; el patch generado ya trae su propio `plugin~`/`plugout~`).
+4. Desde ese mismo editor, abre `devices/OpenLooperMaster.maxpat`
+   (*File → Open*): se abre en una ventana aparte. Ahí selecciona todo (⌘A),
+   copia, vuelve a la ventana del device y pega.
+5. Guarda el device (⌘S) y, cuando te pida ubicación, elige la carpeta
+   `devices/` del repo con el nombre `OpenLooperMaster.amxd`. Es un archivo
+   **nuevo** junto al `.maxpat`, que no se modifica: el `.maxpat` es la fuente
+   generada por `npm run build:patches` y el `.amxd` es lo que carga Live.
+6. Repite los pasos 2–5 con `devices/OpenLooperTrack.maxpat` →
+   `devices/OpenLooperTrack.amxd`. El device de pista también es un
+   *Max Audio Effect*: funciona tanto en pistas de audio como en pistas MIDI
+   (colócalo después del instrumento).
+
+Si más adelante cambia un `.maxpat`, repite el copiar/pegar sobre el `.amxd`
+existente y guarda encima. Los cambios solo en `src/*.js` no requieren nada:
+los `[v8]` recargan los scripts automáticamente.
 
 ## Uso
 
