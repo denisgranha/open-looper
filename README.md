@@ -37,11 +37,14 @@ docs/DESIGN.md        Decisiones de diseño, limitaciones y roadmap
 4. Desde ese mismo editor, abre `devices/OpenLooperMaster.maxpat`
    (*File → Open*): se abre en una ventana aparte. Ahí selecciona todo (⌘A),
    copia, vuelve a la ventana del device y pega.
-5. Guarda el device (⌘S) y, cuando te pida ubicación, elige la carpeta
+5. Pegar no copia las opciones del patch: haz clic derecho en una zona vacía
+   del lienzo → *Patcher Inspector* y marca **Open in Presentation**, para que
+   Live muestre la UI en lugar del patch (⌘⌥E alterna entre ambas vistas).
+6. Guarda el device (⌘S) y, cuando te pida ubicación, elige la carpeta
    `devices/` del repo con el nombre `OpenLooperMaster.amxd`. Es un archivo
    **nuevo** junto al `.maxpat`, que no se modifica: el `.maxpat` es la fuente
    generada por `npm run build:patches` y el `.amxd` es lo que carga Live.
-6. Repite los pasos 2–5 con `devices/OpenLooperTrack.maxpat` →
+7. Repite los pasos 2–6 con `devices/OpenLooperTrack.maxpat` →
    `devices/OpenLooperTrack.amxd`. El device de pista también es un
    *Max Audio Effect*: funciona tanto en pistas de audio como en pistas MIDI
    (colócalo después del instrumento).
