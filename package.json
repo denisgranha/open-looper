@@ -1,0 +1,14 @@
+{
+  "name": "open-looper",
+  "version": "0.1.0",
+  "private": true,
+  "description": "Max for Live looper that orchestrates Ableton Live session clips for audio and MIDI build-ups.",
+  "license": "UNLICENSED",
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test \"test/**/*.test.js\"",
+    "build:patches": "node tools/build-patches.js"
+  }
+}

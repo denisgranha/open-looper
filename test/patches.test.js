@@ -1,0 +1,35 @@
+"use strict";
+
+const test = require("node:test");
+const assert = require("node:assert/strict");
+const fs = require("node:fs");
+const path = require("node:path");
+const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
+
+for (const [fileName, build] of Object.entries(DEVICES)) {
+  test(`${fileName} wiring is valid`, () => {
+    const { boxes, lines } = build().patcher;
+    const byId = new Map(boxes.map(({ box }) => [box.id, box]));
+    for (const { patchline } of lines) {
+      const [sourceId, outlet] = patchline.source;
+      const [destinationId, inlet] = patchline.destination;
+      assert.ok(byId.has(sourceId), `unknown source ${sourceId}`);
+      assert.ok(byId.has(destinationId), `unknown destination ${destinationId}`);
+      assert.ok(outlet < byId.get(sourceId).numoutlets, `${sourceId} has no outlet ${outlet}`);
+      assert.ok(inlet < byId.get(destinationId).numinlets, `${destinationId} has no inlet ${inlet}`);
+    }
+  });
+
+  test(`${fileName} parameter names are unique`, () => {
+    const names = build()
+      .patcher.boxes.map(({ box }) => box.saved_attribute_attributes)
+      .filter(Boolean)
+      .map((attributes) => attributes.valueof.parameter_longname);
+    assert.equal(new Set(names).size, names.length);
+  });
+
+  test(`${fileName} is up to date with the generator`, () => {
+    const committed = fs.readFileSync(path.join(OUTPUT_DIR, fileName), "utf8");
+    assert.equal(committed, serialize(build()), "run `npm run build:patches`");
+  });
+}

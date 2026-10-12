@@ -1,0 +1,1297 @@
+{
+	"patcher": {
+		"fileversion": 1,
+		"appversion": {
+			"major": 9,
+			"minor": 0,
+			"revision": 0,
+			"architecture": "x64",
+			"modernui": 1
+		},
+		"classnamespace": "box",
+		"rect": [
+			100,
+			100,
+			900,
+			600
+		],
+		"openinpresentation": 1,
+		"devicewidth": 316,
+		"boxes": [
+			{
+				"box": {
+					"id": "obj-1",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						20,
+						220,
+						22
+					],
+					"text": "plugin~ 2",
+					"outlettype": [
+						"",
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-2",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						20,
+						220,
+						22
+					],
+					"text": "plugout~ 2",
+					"outlettype": []
+				}
+			},
+			{
+				"box": {
+					"id": "obj-3",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						540,
+						20,
+						220,
+						22
+					],
+					"text": "v8 ol_track.js",
+					"outlettype": [
+						"",
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-4",
+					"maxclass": "newobj",
+					"numinlets": 0,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						60,
+						220,
+						22
+					],
+					"text": "receive ol_to_tracks",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-5",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						60,
+						220,
+						22
+					],
+					"text": "send ol_to_master",
+					"outlettype": []
+				}
+			},
+			{
+				"box": {
+					"id": "obj-6",
+					"maxclass": "live.thisdevice",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"patching_rect": [
+						540,
+						60,
+						220,
+						22
+					],
+					"outlettype": [
+						"bang",
+						"int",
+						"int"
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-7",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						100,
+						220,
+						22
+					],
+					"text": "init",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-8",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						100,
+						220,
+						22
+					],
+					"text": "Waiting for master...",
+					"outlettype": [
+						""
+					],
+					"presentation": 1,
+					"presentation_rect": [
+						8,
+						8,
+						220,
+						22
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-9",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						100,
+						220,
+						22
+					],
+					"text": "REC",
+					"presentation": 1,
+					"presentation_rect": [
+						8,
+						38,
+						50,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-10",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						140,
+						220,
+						22
+					],
+					"varname": "rec",
+					"outlettype": [
+						""
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Record",
+							"parameter_shortname": "Record",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"off",
+								"on"
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						8,
+						56,
+						40,
+						40
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-11",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						140,
+						220,
+						22
+					],
+					"text": "rec",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-12",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						140,
+						220,
+						22
+					],
+					"text": "PLAY/STOP",
+					"presentation": 1,
+					"presentation_rect": [
+						64,
+						38,
+						60,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-13",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						180,
+						220,
+						22
+					],
+					"varname": "playstop",
+					"outlettype": [
+						""
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Play Stop",
+							"parameter_shortname": "Play Stop",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"off",
+								"on"
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						64,
+						56,
+						40,
+						40
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-14",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						180,
+						220,
+						22
+					],
+					"text": "playstop",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-15",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						180,
+						220,
+						22
+					],
+					"text": "MUTE",
+					"presentation": 1,
+					"presentation_rect": [
+						132,
+						38,
+						50,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-16",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						220,
+						220,
+						22
+					],
+					"varname": "mute",
+					"outlettype": [
+						""
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Mute",
+							"parameter_shortname": "Mute",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"off",
+								"on"
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						132,
+						56,
+						40,
+						40
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-17",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						220,
+						220,
+						22
+					],
+					"text": "mute",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-18",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						220,
+						220,
+						22
+					],
+					"text": "Start",
+					"presentation": 1,
+					"presentation_rect": [
+						8,
+						104,
+						60,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-19",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"patching_rect": [
+						20,
+						260,
+						220,
+						22
+					],
+					"varname": "startMode",
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Start Mode",
+							"parameter_shortname": "Start Mode",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Manual",
+								"At bar"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						8,
+						122,
+						60,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-20",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						260,
+						220,
+						22
+					],
+					"text": "prepend setting startMode",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-21",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						260,
+						220,
+						22
+					],
+					"text": "Bar",
+					"presentation": 1,
+					"presentation_rect": [
+						72,
+						104,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-22",
+					"maxclass": "live.numbox",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						300,
+						220,
+						22
+					],
+					"varname": "startBar",
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Start Bar",
+							"parameter_shortname": "Start Bar",
+							"parameter_type": 1,
+							"parameter_mmin": 1,
+							"parameter_mmax": 999,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								1
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						72,
+						122,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-23",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						300,
+						220,
+						22
+					],
+					"text": "prepend setting startBar",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-24",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						300,
+						220,
+						22
+					],
+					"text": "Order",
+					"presentation": 1,
+					"presentation_rect": [
+						116,
+						104,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-25",
+					"maxclass": "live.numbox",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						340,
+						220,
+						22
+					],
+					"varname": "order",
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Order",
+							"parameter_shortname": "Order",
+							"parameter_type": 1,
+							"parameter_mmin": 0,
+							"parameter_mmax": 99,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								1
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						116,
+						122,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-26",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						340,
+						220,
+						22
+					],
+					"text": "prepend setting order",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-27",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						340,
+						220,
+						22
+					],
+					"text": "Length",
+					"presentation": 1,
+					"presentation_rect": [
+						160,
+						104,
+						50,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-28",
+					"maxclass": "live.numbox",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						380,
+						220,
+						22
+					],
+					"varname": "lengthBars",
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Length Bars",
+							"parameter_shortname": "Length Bars",
+							"parameter_type": 1,
+							"parameter_mmin": 1,
+							"parameter_mmax": 64,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								4
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						160,
+						122,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-29",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						380,
+						220,
+						22
+					],
+					"text": "prepend setting lengthBars",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-30",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						380,
+						220,
+						22
+					],
+					"text": "Playback",
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						38,
+						70,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-31",
+					"maxclass": "live.menu",
+					"numinlets": 1,
+					"numoutlets": 3,
+					"patching_rect": [
+						20,
+						420,
+						220,
+						22
+					],
+					"varname": "playbackMode",
+					"outlettype": [
+						"",
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Playback Mode",
+							"parameter_shortname": "Playback Mode",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"Loop",
+								"Times",
+								"Until bar"
+							],
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								0
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						56,
+						70,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-32",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						420,
+						220,
+						22
+					],
+					"text": "prepend setting playbackMode",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-33",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						420,
+						220,
+						22
+					],
+					"text": "Times",
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						78,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-34",
+					"maxclass": "live.numbox",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						460,
+						220,
+						22
+					],
+					"varname": "playbackTimes",
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Playback Times",
+							"parameter_shortname": "Playback Times",
+							"parameter_type": 1,
+							"parameter_mmin": 0,
+							"parameter_mmax": 99,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								4
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						96,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-35",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						460,
+						220,
+						22
+					],
+					"text": "prepend setting playbackTimes",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-36",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						460,
+						220,
+						22
+					],
+					"text": "Until bar",
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						118,
+						60,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-37",
+					"maxclass": "live.numbox",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						500,
+						220,
+						22
+					],
+					"varname": "playbackUntilBar",
+					"outlettype": [
+						"",
+						"float"
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Until Bar",
+							"parameter_shortname": "Until Bar",
+							"parameter_type": 1,
+							"parameter_mmin": 1,
+							"parameter_mmax": 999,
+							"parameter_initial_enable": 1,
+							"parameter_initial": [
+								17
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						236,
+						136,
+						40,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-38",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						500,
+						220,
+						22
+					],
+					"text": "prepend setting playbackUntilBar",
+					"outlettype": [
+						""
+					]
+				}
+			}
+		],
+		"lines": [
+			{
+				"patchline": {
+					"source": [
+						"obj-1",
+						0
+					],
+					"destination": [
+						"obj-2",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-1",
+						1
+					],
+					"destination": [
+						"obj-2",
+						1
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-4",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-3",
+						0
+					],
+					"destination": [
+						"obj-5",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-6",
+						0
+					],
+					"destination": [
+						"obj-7",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-7",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-3",
+						1
+					],
+					"destination": [
+						"obj-8",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-10",
+						0
+					],
+					"destination": [
+						"obj-11",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-11",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-13",
+						0
+					],
+					"destination": [
+						"obj-14",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-14",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-16",
+						0
+					],
+					"destination": [
+						"obj-17",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-17",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-19",
+						0
+					],
+					"destination": [
+						"obj-20",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-20",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-22",
+						0
+					],
+					"destination": [
+						"obj-23",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-23",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-25",
+						0
+					],
+					"destination": [
+						"obj-26",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-26",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-28",
+						0
+					],
+					"destination": [
+						"obj-29",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-29",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-31",
+						0
+					],
+					"destination": [
+						"obj-32",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-32",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-34",
+						0
+					],
+					"destination": [
+						"obj-35",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-35",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-37",
+						0
+					],
+					"destination": [
+						"obj-38",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-38",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			}
+		]
+	}
+}
