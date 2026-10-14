@@ -20,6 +20,14 @@ for (const [fileName, build] of Object.entries(DEVICES)) {
     }
   });
 
+  test(`${fileName} only uses UI classes for UI objects`, () => {
+    // Anything else (e.g. live.thisdevice) must be a "newobj" box, or Max drops it on load.
+    const uiClasses = new Set(["newobj", "message", "live.comment", "live.button", "live.toggle", "live.menu", "live.numbox"]);
+    for (const { box } of build().patcher.boxes) {
+      assert.ok(uiClasses.has(box.maxclass), `${box.id} uses unexpected maxclass ${box.maxclass}`);
+    }
+  });
+
   test(`${fileName} parameter names are unique`, () => {
     const names = build()
       .patcher.boxes.map(({ box }) => box.saved_attribute_attributes)

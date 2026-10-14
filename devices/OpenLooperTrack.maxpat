@@ -30,7 +30,7 @@
 						220,
 						22
 					],
-					"text": "plugin~ 2",
+					"text": "plugin~",
 					"outlettype": [
 						"",
 						""
@@ -49,7 +49,7 @@
 						220,
 						22
 					],
-					"text": "plugout~ 2",
+					"text": "plugout~",
 					"outlettype": []
 				}
 			},
@@ -109,7 +109,7 @@
 			{
 				"box": {
 					"id": "obj-6",
-					"maxclass": "live.thisdevice",
+					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 3,
 					"patching_rect": [
@@ -118,10 +118,11 @@
 						220,
 						22
 					],
+					"text": "live.thisdevice",
 					"outlettype": [
-						"bang",
-						"int",
-						"int"
+						"",
+						"",
+						""
 					]
 				}
 			},

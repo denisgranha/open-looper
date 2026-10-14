@@ -166,8 +166,9 @@ class PatchBuilder {
 
   /** Stereo pass-through, so the device can sit on any audio chain. */
   passThroughAudio() {
-    const input = this.object("plugin~ 2", 2, 2);
-    const output = this.object("plugout~ 2", 2, 0);
+    // Without arguments both objects handle channels 1 and 2 ("plugin~ 2" would be channel 2 only).
+    const input = this.object("plugin~", 2, 2);
+    const output = this.object("plugout~", 2, 0);
     this.connect(input, output, 0, 0);
     this.connect(input, output, 1, 1);
   }
@@ -218,7 +219,7 @@ function buildMaster() {
   p.connect(script, toTracks, 0);
 
   // Init the script, then start the clock.
-  const device = p.add("live.thisdevice", { numoutlets: 3, outlettype: ["bang", "int", "int"] });
+  const device = p.object("live.thisdevice", 1, 3);
   const order = p.object("t b b", 1, 2);
   const init = p.message("init");
   const start = p.message("1");
@@ -265,7 +266,7 @@ function buildTrack() {
   p.connect(fromMaster, script);
   p.connect(script, toMaster, 0);
 
-  const device = p.add("live.thisdevice", { numoutlets: 3, outlettype: ["bang", "int", "int"] });
+  const device = p.object("live.thisdevice", 1, 3);
   const init = p.message("init");
   p.connect(device, init);
   p.connect(init, script);

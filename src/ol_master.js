@@ -24,8 +24,10 @@ const MIDI_RECORD_QUANTIZATIONS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/
 /** Master parameters (patch varnames) read on init. */
 const PARAMETERS = ["autostart", "quantizemute", "disarmafterrecord", "midiquant"];
 
+/** Created by `init`: the Live API is not available before live.thisdevice fires. */
 let song = null;
-let looper = null;
+/** Created at load so parameter values restored before `init` are kept. */
+const looper = new core.Looper();
 let disarmAfterRecord = true;
 /**
  * trackId -> {
@@ -44,7 +46,6 @@ const lastSnapshots = new Map();
 
 function init() {
   song = new LiveAPI("live_set");
-  looper = new core.Looper();
   syncSongSettings();
   for (const name of PARAMETERS) {
     const box = this.patcher.getnamed(name);
@@ -56,7 +57,7 @@ function init() {
 }
 
 function tick() {
-  if (!looper) return;
+  if (!song) return;
   syncSongSettings();
   if (!isPlaying()) {
     status("Transport stopped");
@@ -74,6 +75,8 @@ function tick() {
 
 /** register <trackId> <key> <value> [<key> <value> ...] */
 function register(trackId, ...pairs) {
+  // Before init the Live API is unavailable; init's "hello" makes tracks register again.
+  if (!song) return;
   const id = String(trackId);
   const settings = {};
   for (let i = 0; i + 1 < pairs.length; i += 2) settings[pairs[i]] = pairs[i + 1];
@@ -145,7 +148,8 @@ function disarmafterrecord(enabled) {
 }
 
 function midiquant(index) {
-  if (index < 0 || index >= MIDI_RECORD_QUANTIZATIONS.length) return;
+  // Before init the value is applied by init itself, from the parameter.
+  if (!song || index < 0 || index >= MIDI_RECORD_QUANTIZATIONS.length) return;
   song.set("midi_recording_quantization", index);
 }
 
@@ -242,12 +246,12 @@ function songTime() {
 
 function runTrackCommand(trackId, command) {
   const id = String(trackId);
-  if (!looper || !looper.hasTrack(id) || !ensurePlaying()) return;
+  if (!looper.hasTrack(id) || !ensurePlaying()) return;
   command(id, songTime());
 }
 
 function ensurePlaying() {
-  if (isPlaying()) return true;
+  if (song && isPlaying()) return true;
   status("Start the transport first");
   return false;
 }
