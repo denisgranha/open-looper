@@ -408,7 +408,7 @@
 						220,
 						22
 					],
-					"text": "RESET",
+					"text": "RESTART",
 					"presentation": 1,
 					"presentation_rect": [
 						144,
@@ -430,15 +430,15 @@
 						220,
 						22
 					],
-					"varname": "reset",
+					"varname": "restart",
 					"outlettype": [
 						""
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Reset Plan",
-							"parameter_shortname": "Reset Plan",
+							"parameter_longname": "Restart Plan",
+							"parameter_shortname": "Restart Plan",
 							"parameter_type": 2,
 							"parameter_enum": [
 								"off",
@@ -467,7 +467,7 @@
 						220,
 						22
 					],
-					"text": "reset",
+					"text": "restart",
 					"outlettype": [
 						""
 					]

@@ -89,11 +89,18 @@ function hello() {
 
 function state(id, trackState, muted, takeStart, takeLength, nextEventAt) {
   if (String(id) !== trackId) return;
-  lastState = { state: trackState, muted: Boolean(muted), takeStart, takeLength, nextEventAt };
+  const orNull = (value) => (value === "none" ? null : value);
+  lastState = {
+    state: trackState,
+    muted: Boolean(muted),
+    takeStart: orNull(takeStart),
+    takeLength: orNull(takeLength),
+    nextEventAt: orNull(nextEventAt),
+  };
 }
 
 function time(now, barLength) {
-  if (lastState) outlet(OUTLET_DISPLAY, "set", describe(lastState, now, barLength));
+  if (lastState) outlet(OUTLET_DISPLAY, "set", core.describeTrack(lastState, settings, now, barLength));
 }
 
 // ---------------------------------------------------------------------------
@@ -118,24 +125,4 @@ function register() {
 
 function sendCommand(command) {
   if (trackId !== null) outlet(OUTLET_MASTER, command, trackId);
-}
-
-/** Human readable state, e.g. "REC 3/8" or "QUEUED bar 5". */
-function describe(snapshot, now, barLength) {
-  const toBar = (beat) => Math.floor(beat / barLength + 1e-9) + 1;
-  const loopBar = () => {
-    const elapsed = Math.floor((now - snapshot.takeStart) / barLength) % (snapshot.takeLength / barLength);
-    return `${elapsed + 1}/${snapshot.takeLength / barLength}`;
-  };
-  const labels = {
-    [core.TrackState.EMPTY]: () => (settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`),
-    [core.TrackState.RECORD_QUEUED]: () => `QUEUED bar ${toBar(snapshot.takeStart)}`,
-    [core.TrackState.RECORDING]: () => `REC ${loopBar()}`,
-    [core.TrackState.PLAYING]: () => `PLAY ${loopBar()}`,
-    [core.TrackState.STOP_QUEUED]: () => `STOP bar ${toBar(snapshot.nextEventAt)}`,
-    [core.TrackState.STOPPED]: () => "STOPPED",
-    [core.TrackState.PLAY_QUEUED]: () => `PLAY bar ${toBar(snapshot.nextEventAt)}`,
-  };
-  const label = labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
-  return snapshot.muted ? `${label} (MUTED)` : label;
 }

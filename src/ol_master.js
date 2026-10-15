@@ -39,6 +39,10 @@ let disarmAfterRecord = true;
 const liveTracks = new Map();
 /** trackId -> last broadcast snapshot, to only send changes. */
 const lastSnapshots = new Map();
+/** Transport state on the previous tick, to restart the plan on every play. */
+let wasPlaying = false;
+/** Wall clock time of the previous tick, to tell transport jumps from a stalled clock. */
+let lastTickMs = null;
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -60,13 +64,28 @@ function tick() {
   if (!song) return;
   syncSongSettings();
   if (!isPlaying()) {
+    wasPlaying = false;
     status("Transport stopped");
     return;
   }
   const now = songTime();
+  const nowMs = Date.now();
+  if (!wasPlaying) {
+    wasPlaying = true;
+    startPlan(now, nowMs);
+  }
+  const elapsedBeats = ((nowMs - lastTickMs) / 60000) * song.get("tempo")[0];
+  lastTickMs = nowMs;
   confirmRecordStarts(now);
-  for (const action of looper.tick(now)) execute(action);
+  for (const action of looper.tick(now, elapsedBeats)) execute(action);
   broadcast(now);
+}
+
+/** Every play of the transport is a new run of the plan. */
+function startPlan(now, nowMs) {
+  looper.start(now);
+  lastTickMs = nowMs;
+  for (const entry of liveTracks.values()) entry.recordSlot = null;
 }
 
 // ---------------------------------------------------------------------------
@@ -130,9 +149,10 @@ function stopall() {
   looper.stopAll(songTime());
 }
 
-function reset() {
-  looper.reset();
-  status("Plan reset (recorded clips are kept)");
+function restart() {
+  if (!ensurePlaying()) return;
+  looper.restart(songTime());
+  for (const entry of liveTracks.values()) entry.recordSlot = null;
 }
 
 function autostart(enabled) {
@@ -261,8 +281,13 @@ function trackName(id) {
   return entry ? entry.track.get("name")[0] : id;
 }
 
-/** state <trackId> <state> <muted> <takeStart> <takeLength> <nextEventAt> (-1 = none) */
+/**
+ * state <trackId> <state> <muted> <takeStart> <takeLength> <nextEventAt>
+ * time <now> <barLength>
+ * Times are in beats relative to bar 1 of the plan; "none" when not set.
+ */
 function broadcast(now) {
+  const planTime = (beat) => (beat === null ? "none" : beat - looper.origin);
   for (const snapshot of looper.snapshots()) {
     const serialized = JSON.stringify(snapshot);
     if (lastSnapshots.get(snapshot.id) === serialized) continue;
@@ -272,20 +297,22 @@ function broadcast(now) {
       snapshot.id,
       snapshot.state,
       snapshot.muted ? 1 : 0,
-      orNone(snapshot.takeStart),
-      orNone(snapshot.takeLength),
-      orNone(snapshot.nextEventAt),
+      planTime(snapshot.takeStart),
+      snapshot.takeLength === null ? "none" : snapshot.takeLength,
+      planTime(snapshot.nextEventAt),
     ]);
   }
   const barLength = core.beatsPerBar(looper.signature);
-  outlet(OUTLET_TRACKS, ["time", now, barLength]);
-  const bar = core.beatToBar(now, looper.signature);
-  const beat = Math.floor(now - core.barToBeat(bar, looper.signature)) + 1;
-  status(`Bar ${bar}.${beat} | Launch ${core.QUANTIZATIONS[looper.quantization].name} | ${liveTracks.size} tracks`);
+  outlet(OUTLET_TRACKS, ["time", planTime(now), barLength]);
+  status(`${describePosition(planTime(now))} | Launch ${core.QUANTIZATIONS[looper.quantization].name} | ${liveTracks.size} tracks`);
 }
 
-function orNone(value) {
-  return value === null ? -1 : value;
+/** Plan position as "Bar 3.2", or the count-in before bar 1. */
+function describePosition(planBeat) {
+  if (planBeat < 0) return "Count-in";
+  const bar = core.beatToBar(planBeat, looper.signature);
+  const beat = Math.floor(planBeat - core.barToBeat(bar, looper.signature)) + 1;
+  return `Bar ${bar}.${beat}`;
 }
 
 function status(text) {

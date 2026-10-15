@@ -240,8 +240,8 @@ function buildMaster() {
   p.trigger(p.button("next", "Next", [8, 56, 40, 40]), "next", script);
   p.comment("STOP ALL", [76, 38, 60, 18]);
   p.trigger(p.button("stopall", "Stop All", [76, 56, 40, 40]), "stopall", script);
-  p.comment("RESET", [144, 38, 60, 18]);
-  p.trigger(p.button("reset", "Reset Plan", [144, 56, 40, 40]), "reset", script);
+  p.comment("RESTART", [144, 38, 60, 18]);
+  p.trigger(p.button("restart", "Restart Plan", [144, 56, 40, 40]), "restart", script);
 
   p.comment("Auto start", [212, 38, 80, 18]);
   p.forward(p.toggle("autostart", "Auto Start", 1, [212, 56, 18, 18]), "autostart", script);

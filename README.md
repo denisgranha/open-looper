@@ -58,14 +58,17 @@ los `[v8]` recargan los scripts automáticamente.
 1. Pon **un** Open Looper Master en la pista Master.
 2. Pon un Open Looper Track en cada pista que quieras loopear y configúrala:
    - **Start**: `Manual` (se lanza con NEXT o con su botón REC) o `At bar`
-     (se lanza sola en el compás indicado en **Bar**).
+     (se lanza sola en el compás indicado en **Bar**, contado desde que le
+     das a play: el compás 1 es donde arranca el transporte).
    - **Order**: posición en la cola de NEXT para las pistas manuales.
    - **Length**: duración del loop en compases.
    - **Playback**: `Loop` (hasta que lo pares), `Times` (N repeticiones tras
      grabar) o `Until bar` (para al empezar ese compás).
 3. Configura la entrada y la monitorización de cada pista como siempre en Live.
-4. Dale a play. Los disparos se cuantizan con el **Global Quantization** de
-   Live: pulsa antes del compás, igual que al lanzar un clip.
+4. Dale a play. Cada play es una pasada nueva del plan: las pistas vuelven a
+   grabar en clip slots nuevos, sin borrar las tomas anteriores. Los disparos
+   se cuantizan con el **Global Quantization** de Live: pulsa antes del compás,
+   igual que al lanzar un clip.
 
 Todos los botones y ajustes son parámetros de Live: mapéalos a tu controlador
 con el *MIDI Map Mode* (⌘M / Ctrl+M).
@@ -74,7 +77,7 @@ con el *MIDI Map Mode* (⌘M / Ctrl+M).
 |---|---|
 | NEXT (master) | Graba la siguiente pista manual vacía según su *Order* |
 | STOP ALL (master) | Para todas las pistas en el siguiente límite de cuantización |
-| RESET (master) | Reinicia el plan; los clips grabados se conservan |
+| RESTART (master) | Para lo que suena y empieza el plan de nuevo en el siguiente compás; los clips grabados se conservan |
 | REC (pista) | Graba una toma nueva (en un clip slot nuevo, no destructivo) |
 | PLAY/STOP (pista) | Graba si está vacía, para si suena, relanza la última toma si está parada |
 | MUTE (pista) | Mutea o desmutea, cuantizado (configurable en el master) |

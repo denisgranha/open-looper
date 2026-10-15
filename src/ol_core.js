@@ -143,6 +143,15 @@ const ActionType = Object.freeze({
 /** How late (in beats) a scheduled launch may still fire when quantization is "None". */
 const UNQUANTIZED_LATE_TOLERANCE = 0.5;
 
+/** A plan started this close after a bar line starts on that bar instead of the next one. */
+const START_TOLERANCE = 0.25;
+
+/**
+ * Song time moving this many beats away from where playback should be is a
+ * relocation of the transport (a jump), not jitter.
+ */
+const RELOCATION_TOLERANCE = 1;
+
 const DEFAULT_OPTIONS = Object.freeze({
   signature: { numerator: 4, denominator: 4 },
   /** Live enum value of Song.clip_trigger_quantization. */
@@ -162,6 +171,10 @@ class Looper {
     this.quantizeMute = merged.quantizeMute;
     this.tracks = new Map();
     this.registrationCounter = 0;
+    /** Song time of bar 1 of the plan: track start bars are relative to it. */
+    this.origin = 0;
+    /** Song time of the previous tick, to detect relocations. */
+    this.lastNow = null;
     /** Actions produced by commands that must reach Live on the next tick. */
     this.immediateActions = [];
   }
@@ -253,6 +266,7 @@ class Looper {
       // Cancels the triggered recording in Live; nothing was captured yet.
       track.events = track.events.filter((e) => e.kind === "mute");
       track.take = track.previousTake;
+      track.previousTake = null;
       track.state = track.hasTake ? TrackState.STOPPED : TrackState.EMPTY;
       this.immediateActions.push({ type: ActionType.STOP, trackId: id });
       return true;
@@ -279,6 +293,31 @@ class Looper {
     return muted;
   }
 
+  /**
+   * Starts the plan again with bar 1 on the bar line at (or just before) `now`,
+   * or on the next one. Clips already recorded stay in Live.
+   */
+  start(now) {
+    this.reset();
+    this.origin = Math.max(0, ceilToGrid(now - START_TOLERANCE, beatsPerBar(this.signature)));
+    this.lastNow = now;
+  }
+
+  /** Stops every track this plan is sounding, then starts it again from the next bar. */
+  restart(now) {
+    for (const track of this.tracks.values()) {
+      if (track.state !== TrackState.EMPTY && track.state !== TrackState.STOPPED) {
+        this.immediateActions.push({ type: ActionType.STOP, trackId: track.id });
+      }
+    }
+    this.start(now);
+  }
+
+  /** Song time of the start of a plan bar. */
+  planBarToBeat(bar) {
+    return this.origin + barToBeat(bar, this.signature);
+  }
+
   /** Forgets every take so the plan can run again. Clips already recorded stay in Live. */
   reset() {
     for (const track of this.tracks.values()) {
@@ -296,7 +335,10 @@ class Looper {
    */
   confirmRecordStart(id, now) {
     const track = this.requireTrack(id);
-    if (!track.take || track.state !== TrackState.RECORD_QUEUED) return;
+    if (!track.take || track.take.confirmed) return;
+    if (track.state !== TrackState.RECORD_QUEUED && track.state !== TrackState.RECORDING) return;
+    track.take.confirmed = true;
+    track.state = TrackState.RECORDING;
     const actualStart = roundToGrid(now, this.gridBeats);
     const delta = actualStart - track.take.start;
     if (Math.abs(delta) < EPSILON) return;
@@ -304,10 +346,37 @@ class Looper {
     for (const event of track.events) event.at += delta;
   }
 
+  /**
+   * Shifts the whole schedule by `delta` beats. Session clips keep playing when
+   * the transport is relocated, so pending events must move with song time.
+   */
+  relocate(delta) {
+    this.origin += delta;
+    for (const track of this.tracks.values()) {
+      for (const take of [track.take, track.previousTake]) {
+        if (take) take.start += delta;
+      }
+      for (const event of track.events) event.at += delta;
+    }
+  }
+
   // -- Clock ----------------------------------------------------------------
 
-  /** Advances the looper to song time `now` and returns the actions to execute in Live. */
-  tick(now) {
+  /**
+   * Advances the looper to song time `now` and returns the actions to execute in Live.
+   *
+   * `elapsedBeats` is how far playback should have moved since the previous
+   * tick (wall clock time at the current tempo). When omitted, only backward
+   * jumps are detected: a long forward step could be a stalled clock.
+   */
+  tick(now, elapsedBeats) {
+    if (this.lastNow !== null) {
+      const step = now - this.lastNow;
+      const expected = elapsedBeats === undefined ? Math.max(step, 0) : elapsedBeats;
+      const drift = step - expected;
+      if (step < -EPSILON || Math.abs(drift) > RELOCATION_TOLERANCE) this.relocate(drift);
+    }
+    this.lastNow = now;
     const actions = this.immediateActions;
     this.immediateActions = [];
     for (const track of this.tracks.values()) {
@@ -405,7 +474,7 @@ class Looper {
     const target =
       playbackMode === "times"
         ? loopStart + playbackTimes * loopLength
-        : Math.max(loopStart, barToBeat(playbackUntilBar, this.signature));
+        : Math.max(loopStart, this.planBarToBeat(playbackUntilBar));
     const at = ceilToGrid(target, this.gridBeats);
     track.events.push(
       { kind: "action", at: at - this.launchLead(), action: { type: ActionType.STOP, trackId: track.id }, state: TrackState.STOP_QUEUED },
@@ -415,7 +484,7 @@ class Looper {
 
   scheduleAutoStart(track, now) {
     if (!this.autoStart || track.settings.startMode !== "bar" || track.state !== TrackState.EMPTY) return;
-    const start = ceilToGrid(barToBeat(track.settings.startBar, this.signature), this.gridBeats);
+    const start = ceilToGrid(this.planBarToBeat(track.settings.startBar), this.gridBeats);
     const lead = this.launchLead();
     // With quantization, the window closes at the boundary; without it, Live
     // launches immediately, so a slightly late tick is still accepted.
@@ -466,6 +535,35 @@ class Looper {
   }
 }
 
+// ---------------------------------------------------------------------------
+// Display
+// ---------------------------------------------------------------------------
+
+/**
+ * Short state label for a track display, e.g. "REC 3/8" or "QUEUED bar 5".
+ * Times in `snapshot` and `now` are beats relative to bar 1 of the plan.
+ */
+function describeTrack(snapshot, settings, now, barLength) {
+  const toBar = (beat) => Math.floor(beat / barLength + EPSILON) + 1;
+  const loopPosition = () => {
+    const bars = Math.round(snapshot.takeLength / barLength);
+    const elapsed = Math.floor((now - snapshot.takeStart) / barLength + EPSILON);
+    // Positive modulo: the transport may have been moved before the take started.
+    return `${(((elapsed % bars) + bars) % bars) + 1}/${bars}`;
+  };
+  const labels = {
+    [TrackState.EMPTY]: () => (settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`),
+    [TrackState.RECORD_QUEUED]: () => `QUEUED bar ${toBar(snapshot.takeStart)}`,
+    [TrackState.RECORDING]: () => `REC ${loopPosition()}`,
+    [TrackState.PLAYING]: () => `PLAY ${loopPosition()}`,
+    [TrackState.STOP_QUEUED]: () => `STOP bar ${toBar(snapshot.nextEventAt)}`,
+    [TrackState.STOPPED]: () => "STOPPED",
+    [TrackState.PLAY_QUEUED]: () => `PLAY bar ${toBar(snapshot.nextEventAt)}`,
+  };
+  const label = labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
+  return snapshot.muted ? `${label} (MUTED)` : label;
+}
+
 module.exports = {
   QUANTIZATIONS,
   START_MODES,
@@ -482,4 +580,5 @@ module.exports = {
   ceilToGrid,
   roundToGrid,
   normalizeTrackSettings,
+  describeTrack,
 };

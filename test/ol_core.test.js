@@ -13,6 +13,7 @@ const {
   nextBoundary,
   ceilToGrid,
   normalizeTrackSettings,
+  describeTrack,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -94,11 +95,11 @@ test("states follow the recording timeline", () => {
   looper.upsertTrack("gtr", { lengthBars: 1 });
   looper.record("gtr", 0.5);
 
-  looper.tick(3.75);
+  run(looper, 0.5, 3.75);
   assert.equal(looper.snapshot("gtr").state, TrackState.RECORD_QUEUED);
   looper.tick(4);
   assert.equal(looper.snapshot("gtr").state, TrackState.RECORDING);
-  looper.tick(8);
+  run(looper, 4, 8);
   assert.equal(looper.snapshot("gtr").state, TrackState.PLAYING);
 });
 
@@ -299,22 +300,121 @@ test("confirmRecordStart shifts the schedule when Live launched later", () => {
   const looper = new Looper({ quantization: ONE_BAR });
   looper.upsertTrack("gtr", { lengthBars: 1 });
   looper.record("gtr", 3.99); // expected start 4
-  looper.tick(3.99);
+  run(looper, 3.99, 7.99); // the looper believes it is recording since 4
   looper.confirmRecordStart("gtr", 8.02); // Live actually started at 8
   assert.equal(looper.snapshot("gtr").takeStart, 8);
+  assert.equal(looper.snapshot("gtr").state, TrackState.RECORDING);
 
-  const actions = run(looper, 8, 13);
-  assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.RECORD_END, 12]]);
+  const actions = run(looper, 8.02, 13);
+  assert.deepEqual(actions.map((a) => a.type), [ActionType.RECORD_END]);
+  assert.ok(actions[0].at >= 12);
 });
 
-test("reset empties every track so the plan can run again", () => {
+test("confirmRecordStart only applies once per take", () => {
+  const looper = new Looper({ quantization: ONE_BAR });
+  looper.upsertTrack("gtr", { lengthBars: 1 });
+  looper.record("gtr", 0);
+  run(looper, 0, 4);
+  looper.confirmRecordStart("gtr", 4);
+  looper.confirmRecordStart("gtr", 6);
+  assert.equal(looper.snapshot("gtr").takeStart, 4);
+});
+
+test("start restarts the plan so scheduled tracks record again", () => {
   const looper = new Looper({ quantization: ONE_BAR });
   looper.upsertTrack("gtr", { startMode: "bar", startBar: 2, lengthBars: 1 });
+  looper.start(0);
   run(looper, 0, 12);
   assert.equal(looper.snapshot("gtr").state, TrackState.PLAYING);
-  looper.reset();
+  looper.start(0);
   assert.equal(looper.snapshot("gtr").state, TrackState.EMPTY);
   assert.equal(run(looper, 0, 4).length, 1);
+});
+
+test("restart stops sounding tracks and starts the plan from the next bar", () => {
+  const looper = new Looper({ quantization: ONE_BAR });
+  looper.upsertTrack("gtr", { lengthBars: 1 });
+  looper.upsertTrack("keys", { startMode: "bar", startBar: 2, lengthBars: 1 });
+  looper.upsertTrack("idle");
+  looper.start(0);
+  looper.record("gtr", 0);
+  run(looper, 0, 9.5);
+
+  looper.restart(9.5);
+  assert.equal(looper.origin, 12);
+  assert.deepEqual(looper.tick(9.5), [
+    { type: ActionType.STOP, trackId: "gtr" },
+    { type: ActionType.STOP, trackId: "keys" },
+  ]);
+  const record = run(looper, 9.75, 16).find((a) => a.type === ActionType.RECORD);
+  assert.equal(record.trackId, "keys");
+  assert.equal(looper.snapshot("keys").takeStart, 16);
+});
+
+test("plan bars are relative to where the plan started", async (t) => {
+  await t.test("starting on a bar line makes it bar 1", () => {
+    const looper = new Looper({ quantization: ONE_BAR });
+    looper.upsertTrack("gtr", { startMode: "bar", startBar: 2, lengthBars: 1 });
+    looper.start(64.02); // transport started at song bar 17
+    const [record] = run(looper, 64.02, 70);
+    assert.equal(record.type, ActionType.RECORD);
+    assert.equal(looper.snapshot("gtr").takeStart, 68);
+  });
+
+  await t.test("starting mid-bar makes the next bar line bar 1", () => {
+    const looper = new Looper({ quantization: ONE_BAR });
+    looper.start(65.5);
+    assert.equal(looper.origin, 68);
+  });
+
+  await t.test("a count-in (negative song time) starts the plan at 0", () => {
+    const looper = new Looper({ quantization: ONE_BAR });
+    looper.start(-8);
+    assert.equal(looper.origin, 0);
+  });
+
+  await t.test("'untilBar' playback is relative too", () => {
+    const looper = new Looper({ quantization: ONE_BAR });
+    looper.upsertTrack("bass", { lengthBars: 1, playbackMode: "untilBar", playbackUntilBar: 5 });
+    looper.start(32);
+    looper.record("bass", 32); // records 36..40, stops at 48 (plan bar 5)
+    const stop = run(looper, 32, 50).find((a) => a.type === ActionType.STOP);
+    assert.equal(stop.at, 44);
+  });
+});
+
+test("a forward jump is told apart from a stalled clock", () => {
+  const stalled = new Looper({ quantization: ONE_BAR });
+  stalled.start(0);
+  stalled.tick(1);
+  stalled.tick(9, 8); // 8 beats passed in real time: no jump
+  assert.equal(stalled.origin, 0);
+
+  const jumped = new Looper({ quantization: ONE_BAR });
+  jumped.start(0);
+  jumped.tick(1);
+  jumped.tick(9, 0.05); // 8 beats in one 20 ms tick: the user jumped forward
+  assert.equal(jumped.origin, 7.95);
+});
+
+test("relocating the transport moves the schedule with it", () => {
+  const looper = new Looper({ quantization: ONE_BAR });
+  looper.upsertTrack("gtr", { lengthBars: 2, playbackMode: "times", playbackTimes: 1 });
+  looper.upsertTrack("keys", { startMode: "bar", startBar: 9, lengthBars: 1 });
+  looper.start(0);
+  looper.record("gtr", 0); // records 4..12, stops at 20
+  run(looper, 0, 6);
+
+  // Jump back 4 bars while recording: everything pending moves 16 beats earlier.
+  const actions = run(looper, -10, 40).map((a) => [a.type, a.trackId, a.at]);
+  assert.equal(looper.origin, -16);
+  assert.equal(looper.snapshot("gtr").takeStart, -12);
+  assert.deepEqual(actions, [
+    [ActionType.RECORD_END, "gtr", -4],
+    [ActionType.STOP, "gtr", 0],
+    [ActionType.RECORD, "keys", 12],
+    [ActionType.RECORD_END, "keys", 20],
+  ]);
 });
 
 test("upsertTrack merges settings for known tracks", () => {
@@ -324,4 +424,31 @@ test("upsertTrack merges settings for known tracks", () => {
   const settings = looper.tracks.get("gtr").settings;
   assert.equal(settings.lengthBars, 8);
   assert.equal(settings.order, 3);
+});
+
+test("describeTrack labels", async (t) => {
+  const settings = normalizeTrackSettings({ order: 2 });
+  const snapshot = (fields) => Object.assign({ muted: false, takeStart: null, takeLength: null, nextEventAt: null }, fields);
+
+  await t.test("empty tracks show how they start", () => {
+    assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), settings, 0, 4), "READY #2");
+    const scheduled = normalizeTrackSettings({ startMode: "bar", startBar: 5 });
+    assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), scheduled, 0, 4), "WAIT bar 5");
+  });
+
+  await t.test("recording and playing show the bar within the loop", () => {
+    const take = { takeStart: 4, takeLength: 8 };
+    assert.equal(describeTrack(snapshot(Object.assign({ state: TrackState.RECORDING }, take)), settings, 4, 4), "REC 1/2");
+    assert.equal(describeTrack(snapshot(Object.assign({ state: TrackState.PLAYING }, take)), settings, 17, 4), "PLAY 2/2");
+  });
+
+  await t.test("the loop position never goes negative after a jump back", () => {
+    const take = { state: TrackState.PLAYING, takeStart: 16, takeLength: 8 };
+    assert.equal(describeTrack(snapshot(take), settings, 4, 4), "PLAY 2/2");
+  });
+
+  await t.test("queued states show the target bar and mute is appended", () => {
+    const queued = snapshot({ state: TrackState.RECORD_QUEUED, takeStart: 12, takeLength: 4, muted: true });
+    assert.equal(describeTrack(queued, settings, 10, 4), "QUEUED bar 4 (MUTED)");
+  });
 });

@@ -23,6 +23,16 @@
 Las llamadas a la Live API se hacen desde `tick` y no desde observers, porque
 Live no permite cambios disparados desde una notificación.
 
+Cada vez que arranca el transporte empieza una pasada nueva del plan
+(`looper.start`): el compás 1 del plan es la línea de compás donde arrancó, y
+las pistas "At bar" cuentan desde ahí. RESTART hace lo mismo a mitad de
+canción, empezando en el siguiente compás.
+
+Si el transporte se mueve mientras suena (un salto atrás o adelante), todo lo
+pendiente se desplaza con él, porque los clips de Session siguen sonando. Para
+distinguir un salto de un parón del ordenador, el maestro pasa a `tick` cuántos
+beats deberían haber pasado según el reloj y el tempo.
+
 Como Live puede lanzar en un límite distinto al previsto (por ejemplo, si se
 pulsa justo en el borde del compás), el maestro detecta cuándo el slot pasa a
 tener clip y llama a `confirmRecordStart`, que desplaza el resto del calendario
@@ -38,8 +48,10 @@ de esa pista.
   Ver el roadmap.
 - **Compás y tempo**: se asume un compás constante durante la canción. Los
   cambios de compás o de tempo a mitad de canción no se han probado.
-- **Saltos de transporte**: si se reubica la reproducción hacia atrás, los
-  eventos pendientes no se recalculan. Usa RESET.
+- **Saltos de transporte**: tras un salto que no cae en una línea de compás,
+  la rejilla de cuantización de Live cambia de fase; las grabaciones se
+  corrigen solas (`confirmRecordStart`), pero las paradas programadas pueden
+  caer en el compás siguiente.
 - **Transporte parado**: los comandos se ignoran (lanzar un clip con el
   transporte parado lo arrancaría y desincronizaría el plan).
 - **Sin cuantización** (*None*): los lanzamientos programados se envían en el
