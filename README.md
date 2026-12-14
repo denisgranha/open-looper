@@ -1,90 +1,100 @@
 # Open Looper
 
-Looper de audio y MIDI para Ableton Live (Max for Live) pensado para construir
-canciones por capas en directo: guitarra, teclado, bajo, voz… cada una se graba
-en su pista, en el compás que toca, y se repite.
+An audio and MIDI looper for Ableton Live (Max for Live), built for layering
+songs live: guitar, keys, bass, voice… each part is recorded on its own track,
+in the bar where it comes in, and loops from there.
 
-En esta versión el looper **no graba audio por sí mismo**: orquesta la vista
-Session de Live (arma la pista, lanza la grabación en un clip slot vacío con
-duración fija, para, relanza y mutea). Así Live se encarga de la latencia, la
-monitorización, el warp y el guardado, y cada toma queda como un clip normal.
+In this version the looper **does not record audio itself**: it drives Live's
+Session view (arms the track, launches recording into an empty clip slot with a
+fixed length, stops, relaunches and mutes). Live takes care of latency,
+monitoring, warping and saving, and every take ends up as a normal clip.
 
-## Requisitos
+## Requirements
 
-- Ableton Live 12 Suite (o Standard + Max for Live), con Max 9 (objeto `v8`).
-- Node.js ≥ 20, solo para tests y para regenerar los patches.
+- Ableton Live 12 Suite (or Standard with Max for Live), with Max 9 (the `v8`
+  object).
 
-## Estructura
+## Install
 
-```
-src/ol_core.js        Lógica pura: tiempos, cuantización y máquina de estados (testeada con Node)
-src/ol_master.js      [v8] del device maestro: reloj, plan y llamadas a la Live API
-src/ol_track.js       [v8] del device de pista: ajustes, botones y display
-tools/build-patches.js  Genera devices/*.maxpat (no editar los .maxpat a mano)
-devices/              Patches generados
-test/                 Tests (npm test)
-docs/DESIGN.md        Decisiones de diseño, limitaciones y roadmap
-```
+1. Download `OpenLooper.zip` from the
+   [latest release](https://github.com/denisgranha/open-looper/releases/latest)
+   and unzip it.
+2. Drag **OpenLooperMaster.amxd** onto Live's **Master** track.
+3. Drag **OpenLooperTrack.amxd** onto every track you want to loop. It works on
+   audio and MIDI tracks alike (on a MIDI track, after the instrument).
 
-## Montar los devices en Live (primera vez)
+Each device is a single file: its scripts are embedded, nothing else to install.
 
-1. En Max: *Options → File Preferences* y añade la carpeta `src/` de este repo
-   a la ruta de búsqueda, para que los `[v8]` encuentren los scripts.
-2. En Live, arrastra un **Max Audio Effect** a la pista **Master** y pulsa el
-   botón de editar.
-3. En el editor del device vacío, borra su contenido por defecto (⌘A y
-   suprimir; el patch generado ya trae su propio `plugin~`/`plugout~`).
-4. Desde ese mismo editor, abre `devices/OpenLooperMaster.maxpat`
-   (*File → Open*): se abre en una ventana aparte. Ahí selecciona todo (⌘A),
-   copia, vuelve a la ventana del device y pega.
-5. Pegar no copia las opciones del patch: haz clic derecho en una zona vacía
-   del lienzo → *Patcher Inspector* y marca **Open in Presentation**, para que
-   Live muestre la UI en lugar del patch (⌘⌥E alterna entre ambas vistas).
-6. Guarda el device (⌘S) y, cuando te pida ubicación, elige la carpeta
-   `devices/` del repo con el nombre `OpenLooperMaster.amxd`. Es un archivo
-   **nuevo** junto al `.maxpat`, que no se modifica: el `.maxpat` es la fuente
-   generada por `npm run build:patches` y el `.amxd` es lo que carga Live.
-7. Repite los pasos 2–6 con `devices/OpenLooperTrack.maxpat` →
-   `devices/OpenLooperTrack.amxd`. El device de pista también es un
-   *Max Audio Effect*: funciona tanto en pistas de audio como en pistas MIDI
-   (colócalo después del instrumento).
+## Usage
 
-Si más adelante cambia un `.maxpat`, repite el copiar/pegar sobre el `.amxd`
-existente y guarda encima. Los cambios solo en `src/*.js` no requieren nada:
-los `[v8]` recargan los scripts automáticamente.
+1. Put **one** Open Looper Master on the Master track.
+2. Put an Open Looper Track on each track you want to loop and set it up:
+   - **Start**: `Manual` (launched with NEXT or its REC button) or `At bar`
+     (launches itself at the bar set in **Bar**, counted from when you press
+     play: bar 1 is where the transport starts).
+   - **Order**: position in the NEXT queue for manual tracks.
+   - **Length**: loop length in bars.
+   - **Playback**: `Loop` (until you stop it), `Times` (N repeats after
+     recording) or `Until bar` (stops when that bar starts).
+3. Set up each track's input and monitoring as usual in Live.
+4. Press play. Every play is a new pass of the plan: tracks record into new
+   clip slots, without erasing previous takes. Launches follow Live's
+   **Global Quantization**: press before the bar, as when launching a clip.
 
-## Uso
+Every button and setting is a Live parameter: map them to your controller with
+*MIDI Map Mode* (⌘M / Ctrl+M).
 
-1. Pon **un** Open Looper Master en la pista Master.
-2. Pon un Open Looper Track en cada pista que quieras loopear y configúrala:
-   - **Start**: `Manual` (se lanza con NEXT o con su botón REC) o `At bar`
-     (se lanza sola en el compás indicado en **Bar**, contado desde que le
-     das a play: el compás 1 es donde arranca el transporte).
-   - **Order**: posición en la cola de NEXT para las pistas manuales.
-   - **Length**: duración del loop en compases.
-   - **Playback**: `Loop` (hasta que lo pares), `Times` (N repeticiones tras
-     grabar) o `Until bar` (para al empezar ese compás).
-3. Configura la entrada y la monitorización de cada pista como siempre en Live.
-4. Dale a play. Cada play es una pasada nueva del plan: las pistas vuelven a
-   grabar en clip slots nuevos, sin borrar las tomas anteriores. Los disparos
-   se cuantizan con el **Global Quantization** de Live: pulsa antes del compás,
-   igual que al lanzar un clip.
-
-Todos los botones y ajustes son parámetros de Live: mapéalos a tu controlador
-con el *MIDI Map Mode* (⌘M / Ctrl+M).
-
-| Botón | Qué hace |
+| Button | What it does |
 |---|---|
-| NEXT (master) | Graba la siguiente pista manual vacía según su *Order* |
-| STOP ALL (master) | Para todas las pistas en el siguiente límite de cuantización |
-| RESTART (master) | Para lo que suena y empieza el plan de nuevo en el siguiente compás; los clips grabados se conservan |
-| REC (pista) | Graba una toma nueva (en un clip slot nuevo, no destructivo) |
-| PLAY/STOP (pista) | Graba si está vacía, para si suena, relanza la última toma si está parada |
-| MUTE (pista) | Mutea o desmutea, cuantizado (configurable en el master) |
+| NEXT (master) | Records the next empty manual track, by its *Order* |
+| STOP ALL (master) | Stops every track at the next quantization boundary |
+| RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
+| REC (track) | Records a new take (into a new clip slot, non-destructive) |
+| PLAY/STOP (track) | Records if empty, stops if playing, relaunches the last take if stopped |
+| MUTE (track) | Mutes or unmutes, quantized (configurable on the master) |
 
-## Desarrollo
+## Development
+
+Requires Node.js ≥ 20.
+
+```
+src/ol_core.js          Pure logic: timing, quantization and state machine (tested with Node)
+src/ol_master.js        [v8] script of the master device: clock, plan and Live API calls
+src/ol_track.js         [v8] script of the track device: settings, buttons and display
+tools/build-patches.js  Generates devices/*.maxpat (do not edit the .maxpat files by hand)
+tools/build-amxd.js     Builds the distributable build/*.amxd from the patches and scripts
+devices/                Generated patches
+test/                   Tests (npm test)
+docs/DESIGN.md          Design decisions, limitations and roadmap (in Spanish)
+```
 
 ```sh
-npm test               # tests del núcleo y validación de los patches
-npm run build:patches  # regenera devices/*.maxpat tras tocar tools/build-patches.js
+npm test               # core, patch and .amxd tests
+npm run build:patches  # regenerates devices/*.maxpat after changing tools/build-patches.js
+npm run build:amxd     # builds build/OpenLooperMaster.amxd and build/OpenLooperTrack.amxd
 ```
+
+### Two kinds of devices
+
+- **Released devices** (`npm run build:amxd`) embed their script in the
+  patch, with `ol_core.js` inlined, so a user only needs the `.amxd` file.
+- **The patches in `devices/`** reference the scripts in `src/` by name. For
+  development, add the repo's `src/` folder to Max's search path (*Options →
+  File Preferences*) and open a patch in a Max Audio Effect: `[v8]` reloads a
+  script as soon as you save it.
+
+The `.amxd` container format is not documented by Ableton; `tools/build-amxd.js`
+explains the layout it writes and where it comes from.
+
+### Releasing
+
+Bump `version` in `package.json`, commit, then tag and push:
+
+```sh
+git tag v0.1.0
+git push origin v0.1.0
+```
+
+The *Release* workflow runs the tests, builds both devices and publishes a
+GitHub release with `OpenLooper.zip`. The tag must match the `package.json`
+version.

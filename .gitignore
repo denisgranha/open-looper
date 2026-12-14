@@ -2,3 +2,6 @@ node_modules/
 .DS_Store
 # Max for Live backup files
 *.amxd~
+
+# Distributable devices, built by `npm run build:amxd` and attached to releases
+build/

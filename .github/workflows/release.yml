@@ -1,0 +1,40 @@
+name: Release
+
+# Builds the devices and publishes them when a version tag (v0.1.0) is pushed.
+on:
+  push:
+    tags: ['v*']
+
+permissions:
+  contents: write
+
+jobs:
+  release:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v5
+      - uses: actions/setup-node@v5
+        with:
+          node-version: 22
+
+      - name: Tag matches package.json
+        run: |
+          version="$(node -p 'require("./package.json").version')"
+          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
+            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+            exit 1
+          fi
+
+      - run: npm test
+
+      - name: Build devices
+        run: |
+          npm run build:amxd
+          cd build && zip -9 OpenLooper.zip OpenLooperMaster.amxd OpenLooperTrack.amxd
+
+      # The asset keeps the same name in every release, so
+      # releases/latest/download/OpenLooper.zip always points to the newest one.
+      - name: Publish release
+        env:
+          GH_TOKEN: ${{ github.token }}
+        run: gh release create "$GITHUB_REF_NAME" build/OpenLooper.zip --title "Open Looper $GITHUB_REF_NAME" --generate-notes
