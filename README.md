@@ -88,13 +88,8 @@ explains the layout it writes and where it comes from.
 
 ### Releasing
 
-Bump `version` in `package.json`, commit, then tag and push:
-
-```sh
-git tag v0.1.0
-git push origin v0.1.0
-```
-
-The *Release* workflow runs the tests, builds both devices and publishes a
-GitHub release with `OpenLooper.zip`. The tag must match the `package.json`
-version.
+Bump `version` in `package.json` and commit. Then publish a GitHub release whose
+tag is that version with a `v` (`v0.1.0`), from the GitHub releases page or with
+`gh release create v0.1.0 --generate-notes`. The *Release* workflow runs the
+tests, builds both devices and attaches `OpenLooper.zip` to the release; it
+fails if the tag and the `package.json` version differ.

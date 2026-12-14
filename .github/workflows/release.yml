@@ -1,15 +1,16 @@
 name: Release
 
-# Builds the devices and publishes them when a version tag (v0.1.0) is pushed.
+# When a GitHub release is published (tag v0.1.0, …), builds the devices and
+# attaches OpenLooper.zip to it.
 on:
-  push:
-    tags: ['v*']
+  release:
+    types: [published]
 
 permissions:
   contents: write
 
 jobs:
-  release:
+  devices:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,10 +19,12 @@ jobs:
           node-version: 22
 
       - name: Tag matches package.json
+        env:
+          TAG: ${{ github.event.release.tag_name }}
         run: |
           version="$(node -p 'require("./package.json").version')"
-          if [ "v$version" != "$GITHUB_REF_NAME" ]; then
-            echo "::error::Tag $GITHUB_REF_NAME does not match package.json version $version"
+          if [ "v$version" != "$TAG" ]; then
+            echo "::error::Release tag $TAG does not match package.json version $version"
             exit 1
           fi
 
@@ -34,7 +37,8 @@ jobs:
 
       # The asset keeps the same name in every release, so
       # releases/latest/download/OpenLooper.zip always points to the newest one.
-      - name: Publish release
+      - name: Attach to the release
         env:
           GH_TOKEN: ${{ github.token }}
-        run: gh release create "$GITHUB_REF_NAME" build/OpenLooper.zip --title "Open Looper $GITHUB_REF_NAME" --generate-notes
+          TAG: ${{ github.event.release.tag_name }}
+        run: gh release upload "$TAG" build/OpenLooper.zip --clobber
