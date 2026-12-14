@@ -1,16 +1,16 @@
 name: Release
 
-# When a GitHub release is published (tag v0.1.0, …), builds the devices and
-# attaches OpenLooper.zip to it.
+# Run it from the Actions tab ("Run workflow") once package.json has the new
+# version: it tests, builds the devices and publishes release v<version> with
+# OpenLooper.zip attached. It refuses to run if that release already exists.
 on:
-  release:
-    types: [published]
+  workflow_dispatch:
 
 permissions:
   contents: write
 
 jobs:
-  devices:
+  release:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v5
@@ -18,15 +18,17 @@ jobs:
         with:
           node-version: 22
 
-      - name: Tag matches package.json
+      - name: Version
+        id: version
         env:
-          TAG: ${{ github.event.release.tag_name }}
+          GH_TOKEN: ${{ github.token }}
         run: |
-          version="$(node -p 'require("./package.json").version')"
-          if [ "v$version" != "$TAG" ]; then
-            echo "::error::Release tag $TAG does not match package.json version $version"
+          tag="v$(node -p 'require("./package.json").version')"
+          if gh release view "$tag" >/dev/null 2>&1; then
+            echo "::error::Release $tag already exists; bump the version in package.json first"
             exit 1
           fi
+          echo "tag=$tag" >> "$GITHUB_OUTPUT"
 
       - run: npm test
 
@@ -37,8 +39,10 @@ jobs:
 
       # The asset keeps the same name in every release, so
       # releases/latest/download/OpenLooper.zip always points to the newest one.
-      - name: Attach to the release
+      - name: Publish release
         env:
           GH_TOKEN: ${{ github.token }}
-          TAG: ${{ github.event.release.tag_name }}
-        run: gh release upload "$TAG" build/OpenLooper.zip --clobber
+          TAG: ${{ steps.version.outputs.tag }}
+        run: >
+          gh release create "$TAG" build/OpenLooper.zip
+          --target "$GITHUB_SHA" --title "Open Looper $TAG" --generate-notes
