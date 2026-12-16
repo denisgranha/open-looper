@@ -112,7 +112,7 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
  * MIDI-mappable they are also automatable, so Live may record presses into a
  * take as clip automation; the master clears those envelopes from every take.
  */
-const TRACK_BUTTONS = Object.freeze({ rec: "Record", playstop: "Play Stop", mute: "Mute" });
+const TRACK_BUTTONS = Object.freeze({ rec: "Record", playstop: "Play Stop" });
 
 /** Settings that only apply to planned recording. */
 const PLANNED_SETTINGS = Object.freeze(["startMode", "startBar", "order", "lengthBars"]);
@@ -163,7 +163,6 @@ const ActionType = Object.freeze({
   RECORD_END: "recordEnd",
   STOP: "stop",
   PLAY: "play",
-  MUTE: "mute",
 });
 
 /** How late (in beats) a scheduled launch may still fire when quantization is "None". */
@@ -184,8 +183,6 @@ const DEFAULT_OPTIONS = Object.freeze({
   quantization: 4,
   /** When false, tracks in "bar" start mode wait instead of launching automatically. */
   autoStart: true,
-  /** When true, mute/unmute is applied on the next quantization boundary. */
-  quantizeMute: true,
 });
 
 function isPlanned(track) {
@@ -198,7 +195,6 @@ class Looper {
     this.signature = Object.assign({}, merged.signature);
     this.quantization = merged.quantization;
     this.autoStart = merged.autoStart;
-    this.quantizeMute = merged.quantizeMute;
     this.tracks = new Map();
     this.registrationCounter = 0;
     /** Song time of bar 1 of the plan: track start bars are relative to it. */
@@ -235,7 +231,6 @@ class Looper {
       settings: normalizeTrackSettings(settings),
       registration: this.registrationCounter++,
       state: TrackState.EMPTY,
-      muted: false,
       hasTake: false,
       take: null,
       /** Take to fall back to if a queued recording is cancelled. */
@@ -298,7 +293,7 @@ class Looper {
     const track = this.requireTrack(id);
     if (track.state === TrackState.RECORD_QUEUED) {
       // Cancels the triggered recording in Live; nothing was captured yet.
-      track.events = track.events.filter((e) => e.kind === "mute");
+      track.events = [];
       track.take = track.previousTake;
       track.previousTake = null;
       track.state = track.hasTake ? TrackState.STOPPED : TrackState.EMPTY;
@@ -322,15 +317,6 @@ class Looper {
       if (this.stop(id, now)) stopped++;
     }
     return stopped;
-  }
-
-  toggleMute(id, now) {
-    const track = this.requireTrack(id);
-    const muted = !this.effectiveMuted(track);
-    track.events = track.events.filter((e) => e.kind !== "mute");
-    const at = this.quantizeMute ? nextBoundary(now, this.gridBeats) : now;
-    track.events.push({ kind: "mute", at, muted });
-    return muted;
   }
 
   /**
@@ -414,7 +400,13 @@ class Looper {
       const step = now - this.lastNow;
       const expected = elapsedBeats === undefined ? Math.max(step, 0) : elapsedBeats;
       const drift = step - expected;
-      if (step < -EPSILON || Math.abs(drift) > RELOCATION_TOLERANCE) this.relocate(drift);
+      if (step < -EPSILON || Math.abs(drift) > RELOCATION_TOLERANCE) {
+        // In the first bar, before anything happened (e.g. Live reports the old stop
+        // position on the first tick after play), a jump means the plan starts elsewhere.
+        const firstBar = this.lastNow < this.origin + beatsPerBar(this.signature);
+        if (firstBar && this.isIdle()) this.start(now);
+        else this.relocate(drift);
+      }
     }
     this.lastNow = now;
     const actions = this.immediateActions;
@@ -434,7 +426,6 @@ class Looper {
       id: track.id,
       name: track.settings.name,
       state: track.state,
-      muted: this.effectiveMuted(track),
       takeStart: track.take ? track.take.start : null,
       takeLength: track.take ? track.take.length : null,
       nextEventAt: track.events.length ? Math.min(...track.events.map((e) => e.at)) : null,
@@ -453,17 +444,21 @@ class Looper {
     return track;
   }
 
+  /** Nothing recorded, playing or scheduled yet in this run of the plan. */
+  isIdle() {
+    if (this.immediateActions.length) return false;
+    for (const track of this.tracks.values()) {
+      if (track.state !== TrackState.EMPTY || track.events.length) return false;
+    }
+    return true;
+  }
+
   isPending(track) {
     return (
       track.state === TrackState.RECORD_QUEUED ||
       track.state === TrackState.STOP_QUEUED ||
       track.state === TrackState.PLAY_QUEUED
     );
-  }
-
-  effectiveMuted(track) {
-    const pending = track.events.find((e) => e.kind === "mute");
-    return pending ? pending.muted : track.muted;
   }
 
   /**
@@ -480,7 +475,7 @@ class Looper {
     track.state = TrackState.RECORD_QUEUED;
     track.previousTake = track.hasTake ? track.take : null;
     track.take = { start, length };
-    track.events = track.events.filter((e) => e.kind === "mute");
+    track.events = [];
     track.events.push(
       { kind: "action", at: start - this.launchLead(), action: { type: ActionType.RECORD, trackId: track.id, lengthBeats: length } },
       { kind: "state", at: start, state: TrackState.RECORDING }
@@ -505,7 +500,7 @@ class Looper {
   }
 
   scheduleStop(track, at) {
-    track.events = track.events.filter((e) => e.kind === "mute" || e.kind === "recordEnd");
+    track.events = track.events.filter((e) => e.kind === "recordEnd");
     track.events.push(
       { kind: "action", at: at - this.launchLead(), action: { type: ActionType.STOP, trackId: track.id }, state: TrackState.STOP_QUEUED },
       { kind: "state", at, state: TrackState.STOPPED }
@@ -515,7 +510,7 @@ class Looper {
 
   schedulePlay(track, at) {
     track.state = TrackState.PLAY_QUEUED;
-    track.events = track.events.filter((e) => e.kind === "mute");
+    track.events = [];
     track.events.push(
       { kind: "action", at: at - this.launchLead(), action: { type: ActionType.PLAY, trackId: track.id } },
       { kind: "state", at, state: TrackState.PLAYING }
@@ -582,10 +577,6 @@ class Looper {
         }
         actions.push({ type: ActionType.RECORD_END, trackId: track.id });
         break;
-      case "mute":
-        track.muted = event.muted;
-        actions.push({ type: ActionType.MUTE, trackId: track.id, muted: event.muted });
-        break;
       default:
         throw new Error(`Unknown event kind: ${event.kind}`);
     }
@@ -626,8 +617,7 @@ function describeTrack(snapshot, settings, now, barLength) {
     [TrackState.STOPPED]: () => "STOPPED",
     [TrackState.PLAY_QUEUED]: () => `PLAY bar ${toBar(snapshot.nextEventAt)}`,
   };
-  const label = labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
-  return snapshot.muted ? `${label} (MUTED)` : label;
+  return labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
 }
 
 module.exports = {

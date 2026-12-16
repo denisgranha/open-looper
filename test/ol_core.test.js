@@ -233,7 +233,7 @@ test("stopping a queued recording cancels it immediately", () => {
   assert.deepEqual(run(looper, 1, 30), []);
 });
 
-test("cancelling a new take keeps the previous one and pending mutes", () => {
+test("cancelling a new take keeps the previous one", () => {
   const looper = new Looper({ quantization: ONE_BAR });
   looper.upsertTrack("gtr", planned({ lengthBars: 1 }));
   looper.record("gtr", 0); // records 4..8
@@ -241,14 +241,13 @@ test("cancelling a new take keeps the previous one and pending mutes", () => {
   looper.stop("gtr", 9);
   run(looper, 9, 12);
 
-  looper.toggleMute("gtr", 13); // mutes at 16
   looper.record("gtr", 13); // new take queued at 16
   looper.stop("gtr", 13.5); // cancelled
   assert.equal(looper.snapshot("gtr").state, TrackState.STOPPED);
   assert.equal(looper.snapshot("gtr").takeLength, 4);
   assert.deepEqual(
     run(looper, 13.5, 16).map((a) => a.type),
-    [ActionType.STOP, ActionType.MUTE]
+    [ActionType.STOP]
   );
 
   assert.equal(looper.playStop("gtr", 17), true);
@@ -278,28 +277,6 @@ test("stopAll stops every sounding track", () => {
   assert.equal(looper.snapshot("a").state, TrackState.STOPPED);
   assert.equal(looper.snapshot("b").state, TrackState.STOPPED);
   assert.equal(looper.snapshot("c").state, TrackState.EMPTY);
-});
-
-test("mute is quantized by default and can be immediate", () => {
-  const quantized = new Looper({ quantization: ONE_BAR });
-  quantized.upsertTrack("gtr", planned());
-  assert.equal(quantized.toggleMute("gtr", 1), true);
-  assert.equal(quantized.snapshot("gtr").muted, true);
-  assert.deepEqual(quantized.tick(3), []);
-  assert.deepEqual(quantized.tick(4), [{ type: ActionType.MUTE, trackId: "gtr", muted: true }]);
-
-  const immediate = new Looper({ quantization: ONE_BAR, quantizeMute: false });
-  immediate.upsertTrack("gtr", planned());
-  immediate.toggleMute("gtr", 1);
-  assert.deepEqual(immediate.tick(1), [{ type: ActionType.MUTE, trackId: "gtr", muted: true }]);
-});
-
-test("toggling mute twice before the boundary cancels out", () => {
-  const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("gtr", planned());
-  looper.toggleMute("gtr", 1);
-  assert.equal(looper.toggleMute("gtr", 2), false);
-  assert.deepEqual(looper.tick(4), [{ type: ActionType.MUTE, trackId: "gtr", muted: false }]);
 });
 
 test("confirmRecordStart shifts the schedule when Live launched later", () => {
@@ -398,8 +375,8 @@ test("a forward jump is told apart from a stalled clock", () => {
 
   const jumped = new Looper({ quantization: ONE_BAR });
   jumped.start(0);
-  jumped.tick(1);
-  jumped.tick(9, 0.05); // 8 beats in one 20 ms tick: the user jumped forward
+  jumped.tick(5);
+  jumped.tick(13, 0.05); // 8 beats in one 20 ms tick: the user jumped forward
   assert.equal(jumped.origin, 7.95);
 });
 
@@ -434,7 +411,7 @@ test("upsertTrack merges settings for known tracks", () => {
 
 test("describeTrack labels", async (t) => {
   const settings = normalizeTrackSettings(planned({ order: 2 }));
-  const snapshot = (fields) => Object.assign({ muted: false, takeStart: null, takeLength: null, nextEventAt: null }, fields);
+  const snapshot = (fields) => Object.assign({ takeStart: null, takeLength: null, nextEventAt: null }, fields);
 
   await t.test("empty tracks show how they start", () => {
     assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), settings, 0, 4), "READY #2");
@@ -453,9 +430,9 @@ test("describeTrack labels", async (t) => {
     assert.equal(describeTrack(snapshot(take), settings, 4, 4), "PLAY 2/2");
   });
 
-  await t.test("queued states show the target bar and mute is appended", () => {
-    const queued = snapshot({ state: TrackState.RECORD_QUEUED, takeStart: 12, takeLength: 4, muted: true });
-    assert.equal(describeTrack(queued, settings, 10, 4), "QUEUED bar 4 (MUTED)");
+  await t.test("queued states show the target bar", () => {
+    const queued = snapshot({ state: TrackState.RECORD_QUEUED, takeStart: 12, takeLength: 4 });
+    assert.equal(describeTrack(queued, settings, 10, 4), "QUEUED bar 4");
   });
 
   await t.test("a free recording counts bars until it is closed", () => {
@@ -534,4 +511,25 @@ test("free tracks are left out of the plan", () => {
   looper.start(0);
   assert.equal(looper.next(1), null, "NEXT skips free tracks");
   assert.deepEqual(run(looper, 0, 8), [], "auto start skips free tracks");
+});
+
+test("a jump right after play moves the start of the plan instead of shifting it", () => {
+  const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+  looper.upsertTrack("gtr", planned({ startMode: "bar", startBar: 2 }));
+  looper.start(37.2); // Live still reports where the transport stopped last time
+  looper.tick(37.2, 0);
+  const actions = looper.tick(0.02, 0.02); // ...and then where playback really started
+  assert.equal(looper.origin, 0, "bar 1 of the plan is the bar line where playback started");
+  assert.deepEqual(actions.map((a) => a.type), [ActionType.RECORD], "bar 2 launches on time");
+  assert.equal(looper.snapshot("gtr").takeStart, 4);
+});
+
+test("a jump once something is scheduled still shifts the schedule", () => {
+  const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+  looper.upsertTrack("gtr", planned());
+  looper.start(0);
+  looper.tick(1, 1);
+  looper.record("gtr", 1); // records at 4
+  looper.tick(9.02, 0.02); // the transport jumps 8 beats ahead
+  assert.equal(looper.snapshot("gtr").takeStart, 4 + 8);
 });

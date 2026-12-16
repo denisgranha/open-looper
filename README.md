@@ -6,7 +6,7 @@ in the bar where it comes in, and loops from there.
 
 In this version the looper **does not record audio itself**: it drives Live's
 Session view (arms the track, launches recording into an empty clip slot with a
-fixed length, stops, relaunches and mutes). Live takes care of latency,
+fixed length, stops and relaunches). Live takes care of latency,
 monitoring, warping and saving, and every take ends up as a normal clip.
 
 ## Requirements
@@ -74,7 +74,6 @@ Every button and setting is a Live parameter: map them to your controller with
 | RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
 | REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
 | PLAY/STOP (track) | Records if empty, stops if recording or playing, relaunches the last take if stopped |
-| MUTE (track) | Mutes or unmutes, quantized (configurable on the master) |
 
 Being mappable, the buttons are also automatable: with Live's *Automation Arm*
 on, a press made while a track records ends up in the take as clip automation.

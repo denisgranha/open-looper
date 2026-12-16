@@ -246,10 +246,8 @@ function buildMaster() {
 
   p.comment("Auto start", [212, 38, 80, 18]);
   p.forward(p.toggle("autostart", "Auto Start", 1, [212, 56, 18, 18]), "autostart", script);
-  p.comment("Quantize mute", [212, 78, 90, 18]);
-  p.forward(p.toggle("quantizemute", "Quantize Mute", 1, [212, 96, 18, 18]), "quantizemute", script);
-  p.comment("Disarm after rec", [212, 118, 100, 18]);
-  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [212, 136, 18, 18]), "disarmafterrecord", script);
+  p.comment("Disarm after rec", [212, 78, 100, 18]);
+  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [212, 96, 18, 18]), "disarmafterrecord", script);
 
   p.comment("MIDI rec quantize", [8, 110, 110, 18]);
   p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [8, 128, 110, 18]), "midiquant", script);
@@ -280,8 +278,6 @@ function buildTrack() {
   p.trigger(p.button("rec", TRACK_BUTTONS.rec, [8, 56, 40, 40]), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
   p.trigger(p.button("playstop", TRACK_BUTTONS.playstop, [64, 56, 40, 40]), "playstop", script);
-  p.comment("MUTE", [132, 38, 50, 18]);
-  p.trigger(p.button("mute", TRACK_BUTTONS.mute, [132, 56, 40, 40]), "mute", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

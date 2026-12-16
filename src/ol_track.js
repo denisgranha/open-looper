@@ -28,7 +28,7 @@ const PLANNED_CONTROLS = core.PLANNED_SETTINGS.flatMap((key) => [key, `${key}Lab
 let trackId = null;
 let trackApi = null;
 let devicePatcher = null;
-/** Command -> LiveAPI of its button parameter (rec, playstop, mute). */
+/** Command -> LiveAPI of its button parameter (rec, playstop). */
 let buttonParameters = {};
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
@@ -89,9 +89,6 @@ function stop() {
   sendCommand("stop");
 }
 
-function mute() {
-  sendCommand("mute");
-}
 
 // ---------------------------------------------------------------------------
 // Messages from the master
@@ -122,12 +119,11 @@ function bye() {
   outlet(OUTLET_DISPLAY, "set", "Waiting for master...");
 }
 
-function state(id, trackState, muted, takeStart, takeLength, nextEventAt) {
+function state(id, trackState, takeStart, takeLength, nextEventAt) {
   if (String(id) !== trackId) return;
   const orNull = (value) => (value === "none" ? null : value);
   lastState = {
     state: trackState,
-    muted: Boolean(muted),
     takeStart: orNull(takeStart),
     takeLength: orNull(takeLength),
     nextEventAt: orNull(nextEventAt),
@@ -175,7 +171,7 @@ function register() {
   outlet(OUTLET_MASTER, ["buttons", trackId, ...ids]);
 }
 
-/** The REC, PLAY/STOP and MUTE parameters, found by name among this device's parameters. */
+/** The REC and PLAY/STOP parameters, found by name among this device's parameters. */
 function findButtonParameters() {
   const commandsByName = {};
   for (const [command, name] of Object.entries(core.TRACK_BUTTONS)) commandsByName[name] = command;

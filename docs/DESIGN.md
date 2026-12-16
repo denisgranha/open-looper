@@ -12,13 +12,13 @@
 | Latencia / monitorización | Las gestiona Live. |
 | Persistencia | Los clips quedan en el set de Live. Cada toma va a un clip slot vacío nuevo (si no hay, se crea una escena), así que regrabar no destruye nada. |
 | Reproducción | Configurable por pista: `loop` (por defecto), `times` (N repeticiones tras grabar) o `untilBar` (para al empezar el compás X). |
-| Control | Botones globales (NEXT, STOP ALL, RESET) más REC, PLAY/STOP y MUTE por pista. Todos son parámetros mapeables con MIDI Map. |
+| Control | Botones globales (NEXT, STOP ALL, RESTART) más REC y PLAY/STOP por pista. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
 
 ## Cómo funciona el reloj
 
 `[metro 20]` → `tick` → el maestro lee `current_song_time` y llama a
 `looper.tick(now)`, que devuelve acciones (`record`, `recordEnd`, `stop`,
-`play`, `mute`) que el adaptador ejecuta en Live.
+`play`, `closeRecord`) que el adaptador ejecuta en Live.
 
 Las llamadas a la Live API se hacen desde `tick` y no desde observers, porque
 Live no permite cambios disparados desde una notificación.

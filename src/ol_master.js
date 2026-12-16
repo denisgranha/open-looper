@@ -25,7 +25,7 @@ const ENVELOPE_CLEAR_DELAYS_MS = [250, 1000, 3000];
 const MIDI_RECORD_QUANTIZATIONS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 /** Master parameters (patch varnames) read on init. */
-const PARAMETERS = ["autostart", "quantizemute", "disarmafterrecord", "midiquant"];
+const PARAMETERS = ["autostart", "disarmafterrecord", "midiquant"];
 
 /** Created by `init`: the Live API is not available before live.thisdevice fires. */
 let song = null;
@@ -172,9 +172,6 @@ function stop(trackId) {
   runTrackCommand(trackId, "stop", (id, now) => looper.stop(id, now));
 }
 
-function mute(trackId) {
-  runTrackCommand(trackId, "mute", (id, now) => looper.toggleMute(id, now));
-}
 
 // ---------------------------------------------------------------------------
 // Messages from the master UI
@@ -201,10 +198,6 @@ function autostart(enabled) {
   looper.autoStart = Boolean(enabled);
 }
 
-function quantizemute(enabled) {
-  looper.quantizeMute = Boolean(enabled);
-}
-
 function disarmafterrecord(enabled) {
   disarmAfterRecord = Boolean(enabled);
 }
@@ -216,7 +209,7 @@ function midiquant(index) {
 }
 
 function dispatchParameter(name, value) {
-  const handlers = { autostart, quantizemute, disarmafterrecord, midiquant };
+  const handlers = { autostart, disarmafterrecord, midiquant };
   handlers[name](Array.isArray(value) ? value[0] : value);
 }
 
@@ -282,10 +275,6 @@ function execute(action) {
       clearButtonAutomation(entry);
       entry.takeSlot.call("fire");
       logAction(action, entry.takeSlot);
-      break;
-    case core.ActionType.MUTE:
-      track.set("mute", action.muted ? 1 : 0);
-      logAction(action);
       break;
     default:
       post(`Open Looper: unknown action ${action.type}\n`);
@@ -419,7 +408,7 @@ function trackName(id) {
 }
 
 /**
- * state <trackId> <state> <muted> <takeStart> <takeLength> <nextEventAt>
+ * state <trackId> <state> <takeStart> <takeLength> <nextEventAt>
  * time <now> <barLength>
  * Times are in beats relative to bar 1 of the plan; "none" when not set.
  */
@@ -433,7 +422,6 @@ function broadcast(now) {
       "state",
       snapshot.id,
       snapshot.state,
-      snapshot.muted ? 1 : 0,
       planTime(snapshot.takeStart),
       snapshot.takeLength === null ? "none" : snapshot.takeLength,
       planTime(snapshot.nextEventAt),
@@ -444,9 +432,9 @@ function broadcast(now) {
   status(`${describePosition(planTime(now))} | Launch ${core.QUANTIZATIONS[looper.quantization].name} | ${liveTracks.size} tracks`);
 }
 
-/** Plan position as "Bar 3.2", or the count-in before bar 1. */
+/** Plan position as "Bar 3.2"; before bar 1 (play started mid-bar), the wait for it. */
 function describePosition(planBeat) {
-  if (planBeat < 0) return "Count-in";
+  if (planBeat < 0) return "Starts on next bar";
   const bar = core.beatToBar(planBeat, looper.signature);
   const beat = Math.floor(planBeat - core.barToBeat(bar, looper.signature)) + 1;
   return `Bar ${bar}.${beat}`;
