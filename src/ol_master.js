@@ -26,6 +26,7 @@ const PARAMETERS = ["autostart", "quantizemute", "disarmafterrecord", "midiquant
 
 /** Created by `init`: the Live API is not available before live.thisdevice fires. */
 let song = null;
+let devicePatcher = null;
 /** Created at load so parameter values restored before `init` are kept. */
 const looper = new core.Looper();
 let disarmAfterRecord = true;
@@ -49,10 +50,20 @@ let lastTickMs = null;
 // ---------------------------------------------------------------------------
 
 function init() {
+  devicePatcher = this.patcher;
+  connect();
+}
+
+/** Attaches to the Live set; tick retries while Live does not answer yet (e.g. while the set loads). */
+function connect() {
   song = new LiveAPI("live_set");
-  syncSongSettings();
+  if (!syncSongSettings()) {
+    song = null;
+    status("Waiting for Live...");
+    return;
+  }
   for (const name of PARAMETERS) {
-    const box = this.patcher.getnamed(name);
+    const box = devicePatcher.getnamed(name);
     if (box) dispatchParameter(name, box.getvalueof());
   }
   // Track devices loaded before the master register in response.
@@ -66,8 +77,11 @@ function notifydeleted() {
 }
 
 function tick() {
-  if (!song) return;
-  syncSongSettings();
+  if (!song) {
+    if (devicePatcher) connect();
+    return;
+  }
+  if (!syncSongSettings()) return;
   if (!isPlaying()) {
     if (wasPlaying) {
       // Tracks go back to showing their plan; the next play broadcasts every state again.
@@ -197,7 +211,6 @@ function execute(action) {
   const entry = liveTracks.get(action.trackId);
   if (!entry) return;
   const track = entry.track;
-  log(`${trackName(action.trackId)}: ${action.type}`);
   switch (action.type) {
     case core.ActionType.RECORD: {
       if (!track.get("can_be_armed")[0]) {
@@ -211,33 +224,62 @@ function execute(action) {
       // Without a length, Live records until the slot is fired again (CLOSE_RECORD).
       if (action.lengthBeats === null) entry.recordSlot.call("fire");
       else entry.recordSlot.call("fire", action.lengthBeats);
+      logAction(action, entry.recordSlot);
       break;
     }
     case core.ActionType.CLOSE_RECORD: {
       // Firing the recording slot again ends the take on the launch boundary and loops it.
       const slot = entry.recordSlot || entry.takeSlot;
-      if (!slot) return;
+      if (!slot) {
+        log(`${trackName(action.trackId)}: nothing recording to close`);
+        return;
+      }
       entry.takeSlot = slot;
       entry.recordSlot = null;
       slot.call("fire");
+      logAction(action, slot);
       break;
     }
     case core.ActionType.RECORD_END:
       if (disarmAfterRecord) track.set("arm", 0);
+      ensureLooping(entry.takeSlot);
+      logAction(action, entry.takeSlot);
       break;
     case core.ActionType.STOP:
-      entry.recordSlot = null; // a recording that has not started is cancelled
+      // A recording that already started is the new take; one that has not is cancelled.
+      if (hasClip(entry.recordSlot)) entry.takeSlot = entry.recordSlot;
+      entry.recordSlot = null;
       track.call("stop_all_clips");
+      logAction(action, entry.takeSlot);
       break;
     case core.ActionType.PLAY:
-      if (entry.takeSlot) entry.takeSlot.call("fire");
+      // Firing an empty slot would record on an armed track: only relaunch a real take.
+      if (!hasClip(entry.takeSlot)) {
+        log(`${trackName(action.trackId)}: no take to play`);
+        return;
+      }
+      ensureLooping(entry.takeSlot);
+      entry.takeSlot.call("fire");
+      logAction(action, entry.takeSlot);
       break;
     case core.ActionType.MUTE:
       track.set("mute", action.muted ? 1 : 0);
+      logAction(action);
       break;
     default:
       post(`Open Looper: unknown action ${action.type}\n`);
   }
+}
+
+function hasClip(slot) {
+  return Boolean(slot && slot.get("has_clip")[0]);
+}
+
+/** Takes always loop, however the recording ended. */
+function ensureLooping(slot) {
+  if (!hasClip(slot)) return;
+  const clip = new LiveAPI(`${slot.unquotedpath} clip`);
+  if (!clip.get("looping")[0]) clip.set("looping", 1);
 }
 
 /** Returns the first empty clip slot of the track, creating a scene if needed. */
@@ -270,9 +312,18 @@ function confirmRecordStarts(now) {
   }
 }
 
+/**
+ * Copies time signature and launch quantization from Live. Returns false while
+ * the Live set is not reachable (e.g. while it loads), so the tick is skipped.
+ */
 function syncSongSettings() {
-  looper.setSignature(song.get("signature_numerator")[0], song.get("signature_denominator")[0]);
-  looper.setQuantization(song.get("clip_trigger_quantization")[0]);
+  const numerator = song.get("signature_numerator")[0];
+  const denominator = song.get("signature_denominator")[0];
+  const quantization = song.get("clip_trigger_quantization")[0];
+  if (numerator === undefined || denominator === undefined || quantization === undefined) return false;
+  looper.setSignature(numerator, denominator);
+  looper.setQuantization(quantization);
+  return true;
 }
 
 function isPlaying() {
@@ -298,6 +349,13 @@ function runTrackCommand(trackId, name, command) {
 /** One line per command and Live action in the Max Console, to follow what the looper did. */
 function log(text) {
   post(`Open Looper: ${text}\n`);
+}
+
+/** "Bass: play (slot 3)": the clip slot the action used, or "none". */
+function logAction(action, slot) {
+  const index = slot ? /clip_slots (\d+)/.exec(slot.unquotedpath) : null;
+  const where = slot === undefined ? "" : ` (slot ${index ? Number(index[1]) + 1 : "none"})`;
+  log(`${trackName(action.trackId)}: ${action.type}${where}`);
 }
 
 function ensurePlaying() {
