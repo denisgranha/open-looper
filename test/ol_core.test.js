@@ -141,11 +141,6 @@ test("scheduled tracks launch at their start bar (the example song)", () => {
   }
 });
 
-  looper.upsertTrack("guitar", planned({ startMode: "bar", startBar: 2 }));
-  assert.deepEqual(run(looper, 0, 20), []);
-  assert.equal(looper.snapshot("guitar").state, TrackState.EMPTY);
-});
-
 test("a scheduled start that was missed is not launched late", () => {
   const looper = new Looper({ quantization: ONE_BAR });
   looper.upsertTrack("guitar", planned({ startMode: "bar", startBar: 2 }));
