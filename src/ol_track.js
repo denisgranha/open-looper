@@ -188,11 +188,18 @@ function findButtonParameters() {
   return found;
 }
 
+/** States in which one of this track's takes is playing, so its automation can replay. */
+const PLAYING_STATES = [core.TrackState.PLAYING, core.TrackState.STOP_QUEUED];
+
 /**
- * A press replayed by clip automation (DeviceParameter.automation_state 1:
- * automation active) is not the player's: a loop must never press a button.
+ * A press replayed by clip automation is not the player's: a loop must never
+ * press a button. It can only happen while a take plays, and then
+ * DeviceParameter.automation_state is 1 (automation active). While recording
+ * the state is 1 too, because Live is writing the envelope of the press being
+ * made, so presses are only filtered while playing.
  */
 function fromAutomation(command) {
+  if (!lastState || !PLAYING_STATES.includes(lastState.state)) return false;
   const parameter = buttonParameters[command];
   return Boolean(parameter) && parameter.get("automation_state")[0] === 1;
 }
