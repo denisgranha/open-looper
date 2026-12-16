@@ -286,22 +286,24 @@ function buildTrack() {
   setting(p.toggle("recordMode", "Free Record", core.RECORD_MODES.indexOf(d.recordMode), [8, 104, 18, 18]), "recordMode");
   p.comment("Rec until REC again", [28, 103, 150, 18]);
 
-  // core.PLANNED_SETTINGS: the track script hides these controls and their "<key>Label" comments in free mode.
+  // core.CONDITIONAL_SETTINGS: the track script shows these controls and their
+  // "<key>Label" comments only while they apply. Controls that never apply at
+  // the same time share a position (Bar / Order, Times / Until bar).
   p.comment("Start", [8, 126, 60, 18], "startModeLabel");
   setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 144, 60, 18]), "startMode");
   p.comment("Bar", [72, 126, 40, 18], "startBarLabel");
   setting(p.integer("startBar", "Start Bar", 1, 999, d.startBar, [72, 144, 40, 18]), "startBar");
-  p.comment("Order", [116, 126, 40, 18], "orderLabel");
-  setting(p.integer("order", "Order", 0, 99, d.order, [116, 144, 40, 18]), "order");
-  p.comment("Length", [160, 126, 50, 18], "lengthBarsLabel");
-  setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [160, 144, 40, 18]), "lengthBars");
+  p.comment("Order", [72, 126, 40, 18], "orderLabel");
+  setting(p.integer("order", "Order", 0, 99, d.order, [72, 144, 40, 18]), "order");
+  p.comment("Length", [116, 126, 50, 18], "lengthBarsLabel");
+  setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [116, 144, 40, 18]), "lengthBars");
 
   p.comment("Playback", [236, 38, 70, 18]);
   setting(p.menu("playbackMode", "Playback Mode", labelsFor(core.PLAYBACK_MODES, PLAYBACK_MODE_LABELS), 0, [236, 56, 70, 18]), "playbackMode");
-  p.comment("Times", [236, 78, 40, 18]);
+  p.comment("Times", [236, 78, 40, 18], "playbackTimesLabel");
   setting(p.integer("playbackTimes", "Playback Times", 0, 99, d.playbackTimes, [236, 96, 40, 18]), "playbackTimes");
-  p.comment("Until bar", [236, 118, 60, 18]);
-  setting(p.integer("playbackUntilBar", "Until Bar", 1, 999, d.playbackUntilBar, [236, 136, 40, 18]), "playbackUntilBar");
+  p.comment("Until bar", [236, 78, 60, 18], "playbackUntilBarLabel");
+  setting(p.integer("playbackUntilBar", "Until Bar", 1, 999, d.playbackUntilBar, [236, 96, 40, 18]), "playbackUntilBar");
 
   return p.toJSON(316);
 }

@@ -63,6 +63,9 @@ without erasing previous takes.
 **Loop** (until you stop it), **Times** (N repeats after recording) or
 **Until bar** (stops when that bar starts).
 
+The device only shows the settings that apply: Bar with Start *At bar*, Order
+with Start *Manual*, Times or Until bar with that playback mode.
+
 ### Buttons
 
 Every button and setting is a Live parameter: map them to your controller with

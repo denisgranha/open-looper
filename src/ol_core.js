@@ -114,8 +114,24 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
  */
 const TRACK_BUTTONS = Object.freeze({ rec: "Record", playstop: "Play Stop" });
 
-/** Settings that only apply to planned recording. */
-const PLANNED_SETTINGS = Object.freeze(["startMode", "startBar", "order", "lengthBars"]);
+/**
+ * Settings that only matter in some modes, with the condition. The track device
+ * shows each one (and its "<key>Label" comment) only while it applies.
+ */
+const CONDITIONAL_SETTINGS = Object.freeze({
+  startMode: (s) => s.recordMode === "planned",
+  startBar: (s) => s.recordMode === "planned" && s.startMode === "bar",
+  order: (s) => s.recordMode === "planned" && s.startMode === "manual",
+  lengthBars: (s) => s.recordMode === "planned",
+  playbackTimes: (s) => s.playbackMode === "times",
+  playbackUntilBar: (s) => s.playbackMode === "untilBar",
+});
+
+/** Whether `key` has any effect with these settings. */
+function settingApplies(key, settings) {
+  const condition = CONDITIONAL_SETTINGS[key];
+  return condition ? condition(settings) : true;
+}
 
 function assertPositiveInteger(value, key, min) {
   if (!Number.isInteger(value) || value < min) {
@@ -664,7 +680,8 @@ module.exports = {
   BUILD,
   QUANTIZATIONS,
   RECORD_MODES,
-  PLANNED_SETTINGS,
+  CONDITIONAL_SETTINGS,
+  settingApplies,
   TRACK_BUTTONS,
   START_MODES,
   PLAYBACK_MODES,

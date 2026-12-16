@@ -15,6 +15,7 @@ const {
   normalizeTrackSettings,
   describePlan,
   describeTrack,
+  settingApplies,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -570,4 +571,18 @@ test("playAll plays every silent track and leaves sounding ones alone", () => {
   run(looper, 0, 9);
   assert.deepEqual(looper.playAll(9), ["keys"]);
   assert.equal(looper.snapshot("keys").state, TrackState.PLAY_QUEUED);
+});
+
+test("settings only apply in the modes that use them", () => {
+  const settings = (fields) => normalizeTrackSettings(fields);
+  assert.equal(settingApplies("lengthBars", settings({})), false, "free recording has no length");
+  assert.equal(settingApplies("lengthBars", settings(planned())), true);
+  assert.equal(settingApplies("order", settings(planned())), true, "manual start uses the NEXT order");
+  assert.equal(settingApplies("startBar", settings(planned())), false);
+  assert.equal(settingApplies("startBar", settings(planned({ startMode: "bar" }))), true);
+  assert.equal(settingApplies("order", settings(planned({ startMode: "bar" }))), false);
+  assert.equal(settingApplies("playbackTimes", settings({})), false, "loop plays until stopped");
+  assert.equal(settingApplies("playbackTimes", settings({ playbackMode: "times" })), true);
+  assert.equal(settingApplies("playbackUntilBar", settings({ playbackMode: "untilBar" })), true);
+  assert.equal(settingApplies("playbackMode", settings({})), true, "unconditional settings always apply");
 });

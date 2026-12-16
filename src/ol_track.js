@@ -23,7 +23,6 @@ const ENUM_SETTINGS = {
 };
 
 /** Controls (by varname) of the planned-only settings and their labels: hidden in free mode. */
-const PLANNED_CONTROLS = core.PLANNED_SETTINGS.flatMap((key) => [key, `${key}Label`]);
 
 let trackId = null;
 let trackApi = null;
@@ -72,7 +71,7 @@ function onTrackChanged(args) {
 /** setting <key> <value>: sent by the parameter objects of the device. */
 function setting(key, value) {
   applySetting(key, value);
-  if (key === "recordMode") updateLayout();
+  updateLayout();
   register();
   showPlan();
 }
@@ -147,13 +146,15 @@ function applySetting(key, value) {
   settings[key] = ENUM_SETTINGS[key] ? ENUM_SETTINGS[key][raw] : Math.round(raw);
 }
 
-/** Free recording needs no plan settings, so they are only shown for planned recording. */
+/** Shows only the settings that apply to the current modes (core.CONDITIONAL_SETTINGS). */
 function updateLayout() {
   if (!devicePatcher) return;
-  const hidden = settings.recordMode === "free";
-  for (const name of PLANNED_CONTROLS) {
-    const box = devicePatcher.getnamed(name);
-    if (box) box.hidden = hidden;
+  for (const key of Object.keys(core.CONDITIONAL_SETTINGS)) {
+    const hidden = !core.settingApplies(key, settings);
+    for (const name of [key, `${key}Label`]) {
+      const box = devicePatcher.getnamed(name);
+      if (box) box.hidden = hidden;
+    }
   }
 }
 

@@ -585,7 +585,7 @@
 					"varname": "orderLabel",
 					"presentation": 1,
 					"presentation_rect": [
-						116,
+						72,
 						126,
 						40,
 						18
@@ -625,7 +625,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						116,
+						72,
 						144,
 						40,
 						18
@@ -666,7 +666,7 @@
 					"varname": "lengthBarsLabel",
 					"presentation": 1,
 					"presentation_rect": [
-						160,
+						116,
 						126,
 						50,
 						18
@@ -706,7 +706,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						160,
+						116,
 						144,
 						40,
 						18
@@ -828,6 +828,7 @@
 						22
 					],
 					"text": "Times",
+					"varname": "playbackTimesLabel",
 					"presentation": 1,
 					"presentation_rect": [
 						236,
@@ -908,10 +909,11 @@
 						22
 					],
 					"text": "Until bar",
+					"varname": "playbackUntilBarLabel",
 					"presentation": 1,
 					"presentation_rect": [
 						236,
-						118,
+						78,
 						60,
 						18
 					]
@@ -951,7 +953,7 @@
 					"presentation": 1,
 					"presentation_rect": [
 						236,
-						136,
+						96,
 						40,
 						18
 					]
