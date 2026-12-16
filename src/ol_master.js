@@ -60,10 +60,20 @@ function init() {
   status("Ready");
 }
 
+/** Removing the master leaves the tracks without anyone to talk to. */
+function notifydeleted() {
+  outlet(OUTLET_TRACKS, "bye");
+}
+
 function tick() {
   if (!song) return;
   syncSongSettings();
   if (!isPlaying()) {
+    if (wasPlaying) {
+      // Tracks go back to showing their plan; the next play broadcasts every state again.
+      outlet(OUTLET_TRACKS, "stopped");
+      lastSnapshots.clear();
+    }
     wasPlaying = false;
     status("Transport stopped");
     return;
@@ -109,6 +119,7 @@ function register(trackId, ...pairs) {
     liveTracks.set(id, { track: new LiveAPI(`id ${id}`), recordSlot: null, takeSlot: null });
   }
   lastSnapshots.delete(id); // force a state broadcast to the new device
+  outlet(OUTLET_TRACKS, ["registered", id]);
 }
 
 function unregister(trackId) {

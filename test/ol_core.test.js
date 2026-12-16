@@ -13,6 +13,7 @@ const {
   nextBoundary,
   ceilToGrid,
   normalizeTrackSettings,
+  describePlan,
   describeTrack,
 } = require("../src/ol_core.js");
 
@@ -451,4 +452,10 @@ test("describeTrack labels", async (t) => {
     const queued = snapshot({ state: TrackState.RECORD_QUEUED, takeStart: 12, takeLength: 4, muted: true });
     assert.equal(describeTrack(queued, settings, 10, 4), "QUEUED bar 4 (MUTED)");
   });
+});
+
+test("describePlan shows what a track does when the plan starts", () => {
+  const settings = normalizeTrackSettings({ order: 2 });
+  assert.equal(describePlan(settings), "READY #2");
+  assert.equal(describePlan(normalizeTrackSettings({ startMode: "bar", startBar: 5 })), "WAIT bar 5");
 });

@@ -543,6 +543,11 @@ class Looper {
  * Short state label for a track display, e.g. "REC 3/8" or "QUEUED bar 5".
  * Times in `snapshot` and `now` are beats relative to bar 1 of the plan.
  */
+/** What a track will do when the plan starts: shown while the transport is stopped. */
+function describePlan(settings) {
+  return settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`;
+}
+
 function describeTrack(snapshot, settings, now, barLength) {
   const toBar = (beat) => Math.floor(beat / barLength + EPSILON) + 1;
   const loopPosition = () => {
@@ -552,7 +557,7 @@ function describeTrack(snapshot, settings, now, barLength) {
     return `${(((elapsed % bars) + bars) % bars) + 1}/${bars}`;
   };
   const labels = {
-    [TrackState.EMPTY]: () => (settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`),
+    [TrackState.EMPTY]: () => describePlan(settings),
     [TrackState.RECORD_QUEUED]: () => `QUEUED bar ${toBar(snapshot.takeStart)}`,
     [TrackState.RECORDING]: () => `REC ${loopPosition()}`,
     [TrackState.PLAYING]: () => `PLAY ${loopPosition()}`,
@@ -580,5 +585,6 @@ module.exports = {
   ceilToGrid,
   roundToGrid,
   normalizeTrackSettings,
+  describePlan,
   describeTrack,
 };

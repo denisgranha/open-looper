@@ -25,6 +25,8 @@ let trackId = null;
 let trackApi = null;
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
+/** Whether a master has accepted this track's registration. */
+let connected = false;
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -60,6 +62,7 @@ function onTrackChanged(args) {
 function setting(key, value) {
   applySetting(key, value);
   register();
+  showPlan();
 }
 
 function rec() {
@@ -85,6 +88,26 @@ function mute() {
 /** The master (re)loaded and asks every track to register. */
 function hello() {
   register();
+}
+
+/** The master accepted a registration. */
+function registered(id) {
+  if (String(id) !== trackId) return;
+  connected = true;
+  showPlan();
+}
+
+/** The transport stopped: the next play starts the plan again. */
+function stopped() {
+  lastState = null;
+  showPlan();
+}
+
+/** The master device was removed. */
+function bye() {
+  connected = false;
+  lastState = null;
+  outlet(OUTLET_DISPLAY, "set", "Waiting for master...");
 }
 
 function state(id, trackState, muted, takeStart, takeLength, nextEventAt) {
@@ -114,6 +137,11 @@ function applySetting(key, value) {
   }
   const raw = Array.isArray(value) ? value[0] : value;
   settings[key] = ENUM_SETTINGS[key] ? ENUM_SETTINGS[key][raw] : Math.round(raw);
+}
+
+/** While the transport is stopped, shows what this track will do on play. */
+function showPlan() {
+  if (connected && !lastState) outlet(OUTLET_DISPLAY, "set", core.describePlan(settings));
 }
 
 function register() {
