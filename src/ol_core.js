@@ -233,6 +233,8 @@ class Looper {
       state: TrackState.EMPTY,
       hasTake: false,
       take: null,
+      /** Boundary where the last queued PLAY starts. */
+      playStart: null,
       /** Take to fall back to if a queued recording is cancelled. */
       previousTake: null,
       events: [],
@@ -272,21 +274,54 @@ class Looper {
   }
 
   /** Context button: records an empty track, stops a sounding one, relaunches a stopped one. */
+  /** PLAY/STOP: stops a sounding track, plays a silent one. It never records. */
   playStop(id, now) {
     const track = this.requireTrack(id);
     switch (track.state) {
-      case TrackState.EMPTY:
-        return this.record(id, now);
       case TrackState.RECORD_QUEUED:
       case TrackState.RECORDING:
       case TrackState.PLAYING:
         return this.stop(id, now);
-      case TrackState.STOPPED:
-        this.schedulePlay(track, nextBoundary(now, this.gridBeats));
-        return true;
       default:
-        return false;
+        return this.play(id, now);
     }
+  }
+
+  /**
+   * Plays the track's take on the next boundary. A track that has no take in
+   * this run (EMPTY) also gets a PLAY: the adapter fires the latest clip Live
+   * still has, reports its length with setTakeLength, or cancels with
+   * cancelPlay when there is none.
+   */
+  play(id, now) {
+    const track = this.requireTrack(id);
+    if (track.state !== TrackState.STOPPED && track.state !== TrackState.EMPTY) return false;
+    this.schedulePlay(track, nextBoundary(now, this.gridBeats));
+    return true;
+  }
+
+  /** PLAY ALL: plays every silent track. Returns the ids it applied to. */
+  playAll(now) {
+    return Array.from(this.tracks.keys()).filter((id) => this.play(id, now));
+  }
+
+  /** The adapter found the clip it plays: its loop length drives the playback policy. */
+  setTakeLength(id, lengthBeats) {
+    const track = this.requireTrack(id);
+    if (track.state !== TrackState.PLAY_QUEUED && track.state !== TrackState.PLAYING) return;
+    const start = track.playStart;
+    track.take = { start, length: lengthBeats };
+    track.hasTake = true;
+    track.events = track.events.filter((e) => !e.playbackEnd);
+    this.schedulePlaybackEnd(track, start);
+  }
+
+  /** The adapter had no clip to play: the queued play is dropped. */
+  cancelPlay(id) {
+    const track = this.requireTrack(id);
+    if (track.state !== TrackState.PLAY_QUEUED) return;
+    track.events = [];
+    track.state = track.hasTake ? TrackState.STOPPED : TrackState.EMPTY;
   }
 
   stop(id, now) {
@@ -510,12 +545,14 @@ class Looper {
 
   schedulePlay(track, at) {
     track.state = TrackState.PLAY_QUEUED;
+    track.playStart = at;
     track.events = [];
     track.events.push(
       { kind: "action", at: at - this.launchLead(), action: { type: ActionType.PLAY, trackId: track.id } },
       { kind: "state", at, state: TrackState.PLAYING }
     );
-    this.schedulePlaybackEnd(track, at);
+    // Without a take in this run the length comes later, from setTakeLength.
+    if (track.take && track.take.length !== null) this.schedulePlaybackEnd(track, at);
   }
 
   /** Applies the track's playback policy starting at `loopStart`. */
@@ -529,8 +566,14 @@ class Looper {
         : Math.max(loopStart, this.planBarToBeat(playbackUntilBar));
     const at = ceilToGrid(target, this.gridBeats);
     track.events.push(
-      { kind: "action", at: at - this.launchLead(), action: { type: ActionType.STOP, trackId: track.id }, state: TrackState.STOP_QUEUED },
-      { kind: "state", at, state: TrackState.STOPPED }
+      {
+        kind: "action",
+        at: at - this.launchLead(),
+        action: { type: ActionType.STOP, trackId: track.id },
+        state: TrackState.STOP_QUEUED,
+        playbackEnd: true,
+      },
+      { kind: "state", at, state: TrackState.STOPPED, playbackEnd: true }
     );
   }
 

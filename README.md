@@ -41,6 +41,7 @@ With **Rec until REC again** on, a track records like a classic looper:
 - **REC** starts recording on the next bar.
 - **REC** again closes the loop on the next bar, and it starts playing.
 - **PLAY/STOP** while recording keeps what was recorded and stops instead.
+  Pressed again, it plays the take.
 
 ### Planned recording
 
@@ -70,10 +71,11 @@ Every button and setting is a Live parameter: map them to your controller with
 | Button | What it does |
 |---|---|
 | NEXT (master) | Records the next empty planned manual track, by its *Order* |
+| PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live |
 | STOP ALL (master) | Stops every track at the next quantization boundary |
 | RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
 | REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
-| PLAY/STOP (track) | Records if empty, stops if recording or playing, relaunches the last take if stopped |
+| PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records |
 
 Being mappable, the buttons are also automatable: with Live's *Automation Arm*
 on, a press made while a track records ends up in the take as clip automation.

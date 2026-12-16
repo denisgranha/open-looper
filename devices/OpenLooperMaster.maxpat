@@ -16,7 +16,7 @@
 			600
 		],
 		"openinpresentation": 1,
-		"devicewidth": 346,
+		"devicewidth": 416,
 		"boxes": [
 			{
 				"box": {
@@ -237,7 +237,7 @@
 					"presentation_rect": [
 						8,
 						8,
-						330,
+						400,
 						22
 					]
 				}
@@ -331,10 +331,10 @@
 						220,
 						22
 					],
-					"text": "STOP ALL",
+					"text": "PLAY ALL",
 					"presentation": 1,
 					"presentation_rect": [
-						76,
+						68,
 						38,
 						60,
 						18
@@ -350,6 +350,83 @@
 					"patching_rect": [
 						280,
 						220,
+						220,
+						22
+					],
+					"varname": "playall",
+					"outlettype": [
+						""
+					],
+					"parameter_enable": 1,
+					"saved_attribute_attributes": {
+						"valueof": {
+							"parameter_longname": "Play All",
+							"parameter_shortname": "Play All",
+							"parameter_type": 2,
+							"parameter_enum": [
+								"off",
+								"on"
+							]
+						}
+					},
+					"presentation": 1,
+					"presentation_rect": [
+						68,
+						56,
+						40,
+						40
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-18",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						540,
+						220,
+						220,
+						22
+					],
+					"text": "playall",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-19",
+					"maxclass": "live.comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						20,
+						260,
+						220,
+						22
+					],
+					"text": "STOP ALL",
+					"presentation": 1,
+					"presentation_rect": [
+						128,
+						38,
+						60,
+						18
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-20",
+					"maxclass": "live.button",
+					"numinlets": 1,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						260,
 						220,
 						22
 					],
@@ -371,7 +448,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						76,
+						128,
 						56,
 						40,
 						40
@@ -380,13 +457,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-18",
+					"id": "obj-21",
 					"maxclass": "message",
 					"numinlets": 2,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						220,
+						260,
 						220,
 						22
 					],
@@ -398,20 +475,20 @@
 			},
 			{
 				"box": {
-					"id": "obj-19",
+					"id": "obj-22",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
 						20,
-						260,
+						300,
 						220,
 						22
 					],
 					"text": "RESTART",
 					"presentation": 1,
 					"presentation_rect": [
-						144,
+						188,
 						38,
 						60,
 						18
@@ -420,13 +497,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-20",
+					"id": "obj-23",
 					"maxclass": "live.button",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						280,
-						260,
+						300,
 						220,
 						22
 					],
@@ -448,7 +525,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						144,
+						188,
 						56,
 						40,
 						40
@@ -457,13 +534,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-21",
+					"id": "obj-24",
 					"maxclass": "message",
 					"numinlets": 2,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						260,
+						300,
 						220,
 						22
 					],
@@ -475,20 +552,20 @@
 			},
 			{
 				"box": {
-					"id": "obj-22",
+					"id": "obj-25",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
 						20,
-						300,
+						340,
 						220,
 						22
 					],
 					"text": "Auto start",
 					"presentation": 1,
 					"presentation_rect": [
-						212,
+						264,
 						38,
 						80,
 						18
@@ -497,13 +574,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-23",
+					"id": "obj-26",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						280,
-						300,
+						340,
 						220,
 						22
 					],
@@ -529,7 +606,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						212,
+						264,
 						56,
 						18,
 						18
@@ -538,13 +615,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-24",
+					"id": "obj-27",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						300,
+						340,
 						220,
 						22
 					],
@@ -556,20 +633,20 @@
 			},
 			{
 				"box": {
-					"id": "obj-25",
+					"id": "obj-28",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
 						20,
-						340,
+						380,
 						220,
 						22
 					],
 					"text": "Disarm after rec",
 					"presentation": 1,
 					"presentation_rect": [
-						212,
+						264,
 						78,
 						100,
 						18
@@ -578,13 +655,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-26",
+					"id": "obj-29",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						280,
-						340,
+						380,
 						220,
 						22
 					],
@@ -610,7 +687,7 @@
 					},
 					"presentation": 1,
 					"presentation_rect": [
-						212,
+						264,
 						96,
 						18,
 						18
@@ -619,13 +696,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-27",
+					"id": "obj-30",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						340,
+						380,
 						220,
 						22
 					],
@@ -637,13 +714,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-28",
+					"id": "obj-31",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
 						20,
-						380,
+						420,
 						220,
 						22
 					],
@@ -659,13 +736,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-29",
+					"id": "obj-32",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
 					"patching_rect": [
 						280,
-						380,
+						420,
 						220,
 						22
 					],
@@ -709,13 +786,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-30",
+					"id": "obj-33",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						380,
+						420,
 						220,
 						22
 					],
@@ -1007,6 +1084,30 @@
 				"patchline": {
 					"source": [
 						"obj-30",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-32",
+						0
+					],
+					"destination": [
+						"obj-33",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-33",
 						0
 					],
 					"destination": [

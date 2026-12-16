@@ -234,25 +234,27 @@ function buildMaster() {
   p.connect(metro, tick);
   p.connect(tick, script);
 
-  const status = p.message("Loading...", [8, 8, 330, 22]);
+  const status = p.message("Loading...", [8, 8, 400, 22]);
   p.connect(script, status, 1);
 
   p.comment("NEXT", [8, 38, 60, 18]);
   p.trigger(p.button("next", "Next", [8, 56, 40, 40]), "next", script);
-  p.comment("STOP ALL", [76, 38, 60, 18]);
-  p.trigger(p.button("stopall", "Stop All", [76, 56, 40, 40]), "stopall", script);
-  p.comment("RESTART", [144, 38, 60, 18]);
-  p.trigger(p.button("restart", "Restart Plan", [144, 56, 40, 40]), "restart", script);
+  p.comment("PLAY ALL", [68, 38, 60, 18]);
+  p.trigger(p.button("playall", "Play All", [68, 56, 40, 40]), "playall", script);
+  p.comment("STOP ALL", [128, 38, 60, 18]);
+  p.trigger(p.button("stopall", "Stop All", [128, 56, 40, 40]), "stopall", script);
+  p.comment("RESTART", [188, 38, 60, 18]);
+  p.trigger(p.button("restart", "Restart Plan", [188, 56, 40, 40]), "restart", script);
 
-  p.comment("Auto start", [212, 38, 80, 18]);
-  p.forward(p.toggle("autostart", "Auto Start", 1, [212, 56, 18, 18]), "autostart", script);
-  p.comment("Disarm after rec", [212, 78, 100, 18]);
-  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [212, 96, 18, 18]), "disarmafterrecord", script);
+  p.comment("Auto start", [264, 38, 80, 18]);
+  p.forward(p.toggle("autostart", "Auto Start", 1, [264, 56, 18, 18]), "autostart", script);
+  p.comment("Disarm after rec", [264, 78, 100, 18]);
+  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [264, 96, 18, 18]), "disarmafterrecord", script);
 
   p.comment("MIDI rec quantize", [8, 110, 110, 18]);
   p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [8, 128, 110, 18]), "midiquant", script);
 
-  return p.toJSON(346);
+  return p.toJSON(416);
 }
 
 function buildTrack() {

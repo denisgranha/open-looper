@@ -203,11 +203,11 @@ test("playback policy 'untilBar' stops at the start of that bar", () => {
   assert.equal(looper.snapshot("bass").state, TrackState.STOPPED);
 });
 
-test("playStop cycles record -> stop -> play", () => {
+test("playStop stops a sounding track and plays it again", () => {
   const looper = new Looper({ quantization: ONE_BAR });
   looper.upsertTrack("gtr", planned({ lengthBars: 1 }));
 
-  assert.equal(looper.playStop("gtr", 0), true); // record 4..8
+  assert.equal(looper.record("gtr", 0), true); // record 4..8
   run(looper, 0, 9);
   assert.equal(looper.snapshot("gtr").state, TrackState.PLAYING);
 
@@ -493,7 +493,7 @@ test("PLAY/STOP during a free recording keeps the take and stops", () => {
   const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
   looper.upsertTrack("gtr");
   looper.start(0);
-  looper.playStop("gtr", 1); // empty -> records from 4
+  looper.record("gtr", 1); // records from 4
   run(looper, 0, 9);
   assert.equal(looper.playStop("gtr", 9), true); // stops at 12
   const actions = run(looper, 9.25, 13);
@@ -532,4 +532,49 @@ test("a jump once something is scheduled still shifts the schedule", () => {
   looper.record("gtr", 1); // records at 4
   looper.tick(9.02, 0.02); // the transport jumps 8 beats ahead
   assert.equal(looper.snapshot("gtr").takeStart, 4 + 8);
+});
+
+test("PLAY/STOP on a track with no take in this run asks Live for its latest clip", async (t) => {
+  const setup = (settings) => {
+    const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+    looper.upsertTrack("gtr", settings);
+    looper.start(0);
+    return looper;
+  };
+
+  await t.test("it never records", () => {
+    const looper = setup();
+    assert.equal(looper.playStop("gtr", 1), true);
+    assert.deepEqual(run(looper, 0, 4).map((a) => a.type), [ActionType.PLAY]);
+  });
+
+  await t.test("the clip length drives the playback policy", () => {
+    const looper = setup({ playbackMode: "times", playbackTimes: 2 });
+    looper.playStop("gtr", 1); // plays at 4
+    looper.tick(1);
+    looper.setTakeLength("gtr", 8); // the adapter found a 2-bar clip
+    const actions = run(looper, 1.25, 21);
+    assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.STOP, 16]]); // 4 + 2 x 8, launched one bar ahead
+    assert.equal(looper.snapshot("gtr").state, TrackState.STOPPED);
+  });
+
+  await t.test("without a clip the play is dropped", () => {
+    const looper = setup();
+    looper.playStop("gtr", 1);
+    looper.tick(1);
+    looper.cancelPlay("gtr");
+    assert.equal(looper.snapshot("gtr").state, TrackState.EMPTY);
+    assert.deepEqual(run(looper, 1.25, 8), []);
+  });
+});
+
+test("playAll plays every silent track and leaves sounding ones alone", () => {
+  const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+  looper.upsertTrack("gtr", planned({ lengthBars: 1 }));
+  looper.upsertTrack("keys");
+  looper.start(0);
+  looper.record("gtr", 0); // 4..8, then plays
+  run(looper, 0, 9);
+  assert.deepEqual(looper.playAll(9), ["keys"]);
+  assert.equal(looper.snapshot("keys").state, TrackState.PLAY_QUEUED);
 });

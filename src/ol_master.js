@@ -128,11 +128,17 @@ function register(trackId, ...pairs) {
   const id = String(trackId);
   const settings = {};
   for (let i = 0; i + 1 < pairs.length; i += 2) settings[pairs[i]] = pairs[i + 1];
+  const previous = looper.hasTrack(id) ? looper.tracks.get(id).settings : null;
   try {
     looper.upsertTrack(id, settings);
   } catch (error) {
     post(`Open Looper: invalid settings for track ${id}: ${error.message}\n`);
     return;
+  }
+  if (previous) {
+    const current = looper.tracks.get(id).settings;
+    const changed = Object.keys(current).filter((key) => current[key] !== previous[key]);
+    if (changed.length) log(`${current.name}: ${changed.map((key) => `${key} ${current[key]}`).join(", ")}`);
   }
   if (!liveTracks.has(id)) {
     liveTracks.set(id, {
@@ -181,6 +187,12 @@ function next() {
   if (!ensurePlaying()) return;
   const id = looper.next(songTime());
   status(id === null ? "NEXT: no empty manual track left" : `NEXT: ${trackName(id)}`);
+}
+
+function playall() {
+  if (!ensurePlaying()) return;
+  const ids = looper.playAll(songTime());
+  log(`play all: ${ids.length ? ids.map(trackName).join(", ") : "nothing to play"}`);
 }
 
 function stopall() {
@@ -265,20 +277,40 @@ function execute(action) {
       track.call("stop_all_clips");
       logAction(action, entry.takeSlot);
       break;
-    case core.ActionType.PLAY:
-      // Firing an empty slot would record on an armed track: only relaunch a real take.
-      if (!hasClip(entry.takeSlot)) {
-        log(`${trackName(action.trackId)}: no take to play`);
+    case core.ActionType.PLAY: {
+      // Firing an empty slot would record on an armed track: only fire a slot that holds a clip.
+      const slot = latestTakeSlot(entry);
+      if (!slot) {
+        looper.cancelPlay(action.trackId);
+        log(`${trackName(action.trackId)}: no clip to play`);
         return;
       }
-      ensureLooping(entry.takeSlot);
+      entry.takeSlot = slot;
+      ensureLooping(slot);
       clearButtonAutomation(entry);
-      entry.takeSlot.call("fire");
-      logAction(action, entry.takeSlot);
+      slot.call("fire");
+      const clip = new LiveAPI(`${slot.unquotedpath} clip`);
+      looper.setTakeLength(action.trackId, clip.get("length")[0]);
+      logAction(action, slot);
       break;
+    }
     default:
       post(`Open Looper: unknown action ${action.type}\n`);
   }
+}
+
+/**
+ * The clip PLAY fires: the latest take still in Live or, when it was deleted or
+ * this run recorded nothing, the last clip of the track (in slot order).
+ */
+function latestTakeSlot(entry) {
+  if (hasClip(entry.takeSlot)) return entry.takeSlot;
+  const slotIds = idsOf(entry.track.get("clip_slots"));
+  for (let i = slotIds.length - 1; i >= 0; i--) {
+    const slot = new LiveAPI(`id ${slotIds[i]}`);
+    if (hasClip(slot)) return slot;
+  }
+  return null;
 }
 
 function hasClip(slot) {
