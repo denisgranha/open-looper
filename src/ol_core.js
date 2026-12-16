@@ -104,6 +104,13 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
   playbackUntilBar: 17,
 });
 
+/**
+ * The track device's command buttons: varname -> Live parameter name. Being
+ * MIDI-mappable they are also automatable, so Live may record presses into a
+ * take as clip automation; the master clears those envelopes from every take.
+ */
+const TRACK_BUTTONS = Object.freeze({ rec: "Record", playstop: "Play Stop", mute: "Mute" });
+
 /** Settings that only apply to planned recording. */
 const PLANNED_SETTINGS = Object.freeze(["startMode", "startBar", "order", "lengthBars"]);
 
@@ -624,6 +631,7 @@ module.exports = {
   QUANTIZATIONS,
   RECORD_MODES,
   PLANNED_SETTINGS,
+  TRACK_BUTTONS,
   START_MODES,
   PLAYBACK_MODES,
   DEFAULT_TRACK_SETTINGS,

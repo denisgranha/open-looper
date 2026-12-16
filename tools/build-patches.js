@@ -276,11 +276,12 @@ function buildTrack() {
   p.connect(script, display, 1);
 
   p.comment("REC", [8, 38, 50, 18]);
-  p.trigger(p.button("rec", "Record", [8, 56, 40, 40]), "rec", script);
+  const { TRACK_BUTTONS } = core;
+  p.trigger(p.button("rec", TRACK_BUTTONS.rec, [8, 56, 40, 40]), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.button("playstop", "Play Stop", [64, 56, 40, 40]), "playstop", script);
+  p.trigger(p.button("playstop", TRACK_BUTTONS.playstop, [64, 56, 40, 40]), "playstop", script);
   p.comment("MUTE", [132, 38, 50, 18]);
-  p.trigger(p.button("mute", "Mute", [132, 56, 40, 40]), "mute", script);
+  p.trigger(p.button("mute", TRACK_BUTTONS.mute, [132, 56, 40, 40]), "mute", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

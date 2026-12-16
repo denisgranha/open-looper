@@ -130,10 +130,16 @@ function register(trackId, ...pairs) {
     return;
   }
   if (!liveTracks.has(id)) {
-    liveTracks.set(id, { track: new LiveAPI(`id ${id}`), recordSlot: null, takeSlot: null });
+    liveTracks.set(id, { track: new LiveAPI(`id ${id}`), recordSlot: null, takeSlot: null, buttonParameterIds: [] });
   }
   lastSnapshots.delete(id); // force a state broadcast to the new device
   outlet(OUTLET_TRACKS, ["registered", id]);
+}
+
+/** buttons <trackId> <parameterId>...: the track device's command button parameters. */
+function buttons(trackId, ...parameterIds) {
+  const entry = liveTracks.get(String(trackId));
+  if (entry) entry.buttonParameterIds = parameterIds;
 }
 
 function unregister(trackId) {
@@ -243,6 +249,7 @@ function execute(action) {
     case core.ActionType.RECORD_END:
       if (disarmAfterRecord) track.set("arm", 0);
       ensureLooping(entry.takeSlot);
+      clearButtonAutomation(entry);
       logAction(action, entry.takeSlot);
       break;
     case core.ActionType.STOP:
@@ -273,6 +280,18 @@ function execute(action) {
 
 function hasClip(slot) {
   return Boolean(slot && slot.get("has_clip")[0]);
+}
+
+/**
+ * With Automation Arm on, Live records button presses made while recording into
+ * the take as clip automation, and the loop would press them again on every
+ * pass (e.g. a REC that starts a new take on its own). Commands are not
+ * automation, so their envelopes are removed from every take.
+ */
+function clearButtonAutomation(entry) {
+  if (!hasClip(entry.takeSlot)) return;
+  const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
+  for (const parameterId of entry.buttonParameterIds) clip.call("clear_envelope", "id", parameterId);
 }
 
 /** Takes always loop, however the recording ended. */

@@ -76,6 +76,11 @@ Every button and setting is a Live parameter: map them to your controller with
 | PLAY/STOP (track) | Records if empty, stops if recording or playing, relaunches the last take if stopped |
 | MUTE (track) | Mutes or unmutes, quantized (configurable on the master) |
 
+Being mappable, the buttons are also automatable: with Live's *Automation Arm*
+on, a press made while a track records ends up in the take as clip automation.
+The looper removes those envelopes from every take, so a loop never presses a
+button on its own.
+
 Every command and every action the looper sends to Live is written to the Max
 Console (*Open Looper: …*), which helps to tell what happened when something
 looks wrong.

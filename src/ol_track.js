@@ -28,6 +28,8 @@ const PLANNED_CONTROLS = core.PLANNED_SETTINGS.flatMap((key) => [key, `${key}Lab
 let trackId = null;
 let trackApi = null;
 let devicePatcher = null;
+/** Live ids of this device's command button parameters, sent to the master. */
+let buttonParameterIds = [];
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
 /** Whether a master has accepted this track's registration. */
@@ -43,6 +45,7 @@ function init() {
   trackApi.property = "name";
   trackId = String(trackApi.id);
   settings.name = trackApi.get("name")[0];
+  buttonParameterIds = findButtonParameters();
   for (const key of Object.keys(core.DEFAULT_TRACK_SETTINGS)) {
     const box = this.patcher.getnamed(key);
     if (box) applySetting(key, box.getvalueof());
@@ -167,6 +170,20 @@ function register() {
   const message = ["register", trackId];
   for (const [key, value] of Object.entries(settings)) message.push(key, value);
   outlet(OUTLET_MASTER, message);
+  if (buttonParameterIds.length) outlet(OUTLET_MASTER, ["buttons", trackId, ...buttonParameterIds]);
+}
+
+/** Ids of the REC, PLAY/STOP and MUTE parameters, found by name among this device's parameters. */
+function findButtonParameters() {
+  const names = Object.values(core.TRACK_BUTTONS);
+  const list = new LiveAPI("this_device").get("parameters");
+  const ids = [];
+  for (let i = 0; i + 1 < list.length; i += 2) {
+    if (list[i] !== "id") continue;
+    const parameter = new LiveAPI(`id ${list[i + 1]}`);
+    if (names.includes(parameter.get("name")[0])) ids.push(list[i + 1]);
+  }
+  return ids;
 }
 
 function sendCommand(command) {
