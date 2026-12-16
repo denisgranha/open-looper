@@ -11,7 +11,7 @@
 | Cuantización | La de Live (*Global Quantization*). El maestro envía cada lanzamiento dentro de la ventana de cuantización previa al compás objetivo, y Live lo cuantiza. |
 | Latencia / monitorización | Las gestiona Live. |
 | Persistencia | Los clips quedan en el set de Live. Cada toma va a un clip slot vacío nuevo (si no hay, se crea una escena), así que regrabar no destruye nada. |
-| Reproducción | Configurable por pista: `loop` (por defecto), `times` (N repeticiones tras grabar) o `untilBar` (para al empezar el compás X). |
+| Reproducción | Configurable por pista: `loop` (por defecto), `bars` (suena N compases y para) o `untilBar` (para al empezar el compás X). |
 | Control | Botones globales (NEXT, STOP ALL, RESTART) más REC y PLAY/STOP por pista. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
 
 ## Cómo funciona el reloj
@@ -52,8 +52,9 @@ de esa pista.
   la rejilla de cuantización de Live cambia de fase; las grabaciones se
   corrigen solas (`confirmRecordStart`), pero las paradas programadas pueden
   caer en el compás siguiente.
-- **Transporte parado**: los comandos se ignoran (lanzar un clip con el
-  transporte parado lo arrancaría y desincronizaría el plan).
+- **Transporte parado**: REC y NEXT se ignoran. PLAY/STOP y PLAY ALL lanzan
+  el último clip, lo que arranca el transporte; esa pasada del plan lo toma
+  como sonando desde su compás 1.
 - **Sin cuantización** (*None*): los lanzamientos programados se envían en el
   tick en que llega el compás (precisión de unos 20 ms).
 - **Fades en bordes de loop**: por ahora dependen de la preferencia de Live

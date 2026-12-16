@@ -75,7 +75,7 @@ test("track settings validation", () => {
   assert.equal(normalizeTrackSettings({}).playbackMode, "loop");
   assert.throws(() => normalizeTrackSettings({ startMode: "later" }), RangeError);
   assert.throws(() => normalizeTrackSettings({ lengthBars: 0 }), RangeError);
-  assert.throws(() => normalizeTrackSettings({ playbackTimes: 1.5 }), RangeError);
+  assert.throws(() => normalizeTrackSettings({ playbackBars: 1.5 }), RangeError);
 });
 
 test("manual record launches on the next boundary and loops forever", () => {
@@ -176,9 +176,9 @@ test("NEXT records manual tracks in queue order", () => {
   assert.equal(looper.next(0), null);
 });
 
-test("playback policy 'times' stops after N repetitions", () => {
+test("playback policy 'bars' stops after N bars of playback", () => {
   const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("keys", planned({ lengthBars: 4, playbackMode: "times", playbackTimes: 2 }));
+  looper.upsertTrack("keys", planned({ lengthBars: 4, playbackMode: "bars", playbackBars: 8 }));
   looper.record("keys", 0); // records 4..20, plays 20..52
 
   const actions = run(looper, 0, 80);
@@ -376,7 +376,7 @@ test("a forward jump is told apart from a stalled clock", () => {
 
 test("relocating the transport moves the schedule with it", () => {
   const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("gtr", planned({ lengthBars: 2, playbackMode: "times", playbackTimes: 1 }));
+  looper.upsertTrack("gtr", planned({ lengthBars: 2, playbackMode: "bars", playbackBars: 2 }));
   looper.upsertTrack("keys", planned({ startMode: "bar", startBar: 9, lengthBars: 1 }));
   looper.start(0);
   looper.record("gtr", 0); // records 4..12, stops at 20
@@ -542,13 +542,14 @@ test("PLAY/STOP on a track with no take in this run asks Live for its latest cli
     assert.deepEqual(run(looper, 0, 4).map((a) => a.type), [ActionType.PLAY]);
   });
 
-  await t.test("the clip length drives the playback policy", () => {
-    const looper = setup({ playbackMode: "times", playbackTimes: 2 });
+  await t.test("the playback policy counts from the play", () => {
+    const looper = setup({ playbackMode: "bars", playbackBars: 4 });
     looper.playStop("gtr", 1); // plays at 4
     looper.tick(1);
     looper.setTakeLength("gtr", 8); // the adapter found a 2-bar clip
+    assert.equal(looper.snapshot("gtr").takeLength, 8);
     const actions = run(looper, 1.25, 21);
-    assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.STOP, 16]]); // 4 + 2 x 8, launched one bar ahead
+    assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.STOP, 16]]); // 4 + 4 bars, launched one bar ahead
     assert.equal(looper.snapshot("gtr").state, TrackState.STOPPED);
   });
 
@@ -581,8 +582,19 @@ test("settings only apply in the modes that use them", () => {
   assert.equal(settingApplies("startBar", settings(planned())), false);
   assert.equal(settingApplies("startBar", settings(planned({ startMode: "bar" }))), true);
   assert.equal(settingApplies("order", settings(planned({ startMode: "bar" }))), false);
-  assert.equal(settingApplies("playbackTimes", settings({})), false, "loop plays until stopped");
-  assert.equal(settingApplies("playbackTimes", settings({ playbackMode: "times" })), true);
+  assert.equal(settingApplies("playbackBars", settings({})), false, "loop plays until stopped");
+  assert.equal(settingApplies("playbackBars", settings({ playbackMode: "bars" })), true);
   assert.equal(settingApplies("playbackUntilBar", settings({ playbackMode: "untilBar" })), true);
   assert.equal(settingApplies("playbackMode", settings({})), true, "unconditional settings always apply");
+});
+
+test("a clip launched with the transport stopped plays under the playback policy", () => {
+  const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+  looper.upsertTrack("gtr", { playbackMode: "untilBar", playbackUntilBar: 3 });
+  looper.start(0);
+  looper.markPlaying("gtr", 0, 8);
+  assert.equal(looper.snapshot("gtr").state, TrackState.PLAYING);
+  const actions = run(looper, 0, 9);
+  assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.STOP, 4]]); // bar 3 starts at 8
+  assert.equal(looper.snapshot("gtr").state, TrackState.STOPPED);
 });

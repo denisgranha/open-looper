@@ -779,7 +779,7 @@
 							"parameter_type": 2,
 							"parameter_enum": [
 								"Loop",
-								"Times",
+								"Bars",
 								"Until bar"
 							],
 							"parameter_initial_enable": 1,
@@ -827,8 +827,8 @@
 						220,
 						22
 					],
-					"text": "Times",
-					"varname": "playbackTimesLabel",
+					"text": "Bars",
+					"varname": "playbackBarsLabel",
 					"presentation": 1,
 					"presentation_rect": [
 						236,
@@ -850,7 +850,7 @@
 						220,
 						22
 					],
-					"varname": "playbackTimes",
+					"varname": "playbackBars",
 					"outlettype": [
 						"",
 						"float"
@@ -858,14 +858,14 @@
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Playback Times",
-							"parameter_shortname": "Playback Times",
+							"parameter_longname": "Playback Bars",
+							"parameter_shortname": "Playback Bars",
 							"parameter_type": 1,
-							"parameter_mmin": 0,
-							"parameter_mmax": 99,
+							"parameter_mmin": 1,
+							"parameter_mmax": 999,
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
-								4
+								8
 							]
 						}
 					},
@@ -890,7 +890,7 @@
 						220,
 						22
 					],
-					"text": "prepend setting playbackTimes",
+					"text": "prepend setting playbackBars",
 					"outlettype": [
 						""
 					]

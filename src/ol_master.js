@@ -43,6 +43,8 @@ let disarmAfterRecord = true;
 const liveTracks = new Map();
 /** trackId -> last broadcast snapshot, to only send changes. */
 const lastSnapshots = new Map();
+/** trackId -> clip length, for clips launched while the transport was stopped. */
+const launchedWhileStopped = new Map();
 /** Transport state on the previous tick, to restart the plan on every play. */
 let wasPlaying = false;
 /** Wall clock time of the previous tick, to tell transport jumps from a stalled clock. */
@@ -115,6 +117,31 @@ function startPlan(now, nowMs) {
   looper.start(now);
   lastTickMs = nowMs;
   for (const entry of liveTracks.values()) entry.recordSlot = null;
+  // Clips launched while stopped started the transport: they play from bar 1 of this run.
+  for (const [id, lengthBeats] of launchedWhileStopped) {
+    if (looper.hasTrack(id)) looper.markPlaying(id, looper.origin, lengthBeats);
+  }
+  launchedWhileStopped.clear();
+}
+
+/**
+ * PLAY/STOP and PLAY ALL with the transport stopped launch the latest clip,
+ * which starts Live's transport; the next run of the plan takes it as playing.
+ */
+function launchWhileStopped(id) {
+  const entry = liveTracks.get(id);
+  if (!entry) return;
+  const slot = latestTakeSlot(entry);
+  if (!slot) {
+    log(`${trackName(id)}: no clip to play`);
+    return;
+  }
+  entry.takeSlot = slot;
+  ensureLooping(slot);
+  clearButtonAutomation(entry);
+  slot.call("fire");
+  launchedWhileStopped.set(id, new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
+  logAction({ type: "play (transport stopped)", trackId: id }, slot);
 }
 
 // ---------------------------------------------------------------------------
@@ -171,6 +198,10 @@ function rec(trackId) {
 }
 
 function playstop(trackId) {
+  if (song && !isPlaying()) {
+    launchWhileStopped(String(trackId));
+    return;
+  }
   runTrackCommand(trackId, "playstop", (id, now) => looper.playStop(id, now));
 }
 
@@ -190,6 +221,10 @@ function next() {
 }
 
 function playall() {
+  if (song && !isPlaying()) {
+    for (const id of liveTracks.keys()) launchWhileStopped(id);
+    return;
+  }
   if (!ensurePlaying()) return;
   const ids = looper.playAll(songTime());
   log(`play all: ${ids.length ? ids.map(trackName).join(", ") : "nothing to play"}`);

@@ -85,7 +85,7 @@ function roundToGrid(beat, gridBeats) {
 /** Index = value of the device's "Rec until REC again" toggle (0 off, 1 on). */
 const RECORD_MODES = Object.freeze(["planned", "free"]);
 const START_MODES = Object.freeze(["manual", "bar"]);
-const PLAYBACK_MODES = Object.freeze(["loop", "times", "untilBar"]);
+const PLAYBACK_MODES = Object.freeze(["loop", "bars", "untilBar"]);
 
 const DEFAULT_TRACK_SETTINGS = Object.freeze({
   name: "",
@@ -101,9 +101,9 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
   /** Position in the NEXT queue for manual tracks (lower goes first). */
   order: 1,
   lengthBars: 4,
-  /** "loop": until stopped. "times": `playbackTimes` repetitions after recording. "untilBar": stops at the start of `playbackUntilBar`. */
+  /** "loop": until stopped. "bars": plays `playbackBars` bars, then stops. "untilBar": stops at the start of `playbackUntilBar`. */
   playbackMode: "loop",
-  playbackTimes: 4,
+  playbackBars: 8,
   playbackUntilBar: 17,
 });
 
@@ -123,7 +123,7 @@ const CONDITIONAL_SETTINGS = Object.freeze({
   startBar: (s) => s.recordMode === "planned" && s.startMode === "bar",
   order: (s) => s.recordMode === "planned" && s.startMode === "manual",
   lengthBars: (s) => s.recordMode === "planned",
-  playbackTimes: (s) => s.playbackMode === "times",
+  playbackBars: (s) => s.playbackMode === "bars",
   playbackUntilBar: (s) => s.playbackMode === "untilBar",
 });
 
@@ -153,7 +153,7 @@ function normalizeTrackSettings(settings) {
   assertPositiveInteger(merged.startBar, "startBar", 1);
   assertPositiveInteger(merged.order, "order", 0);
   assertPositiveInteger(merged.lengthBars, "lengthBars", 1);
-  assertPositiveInteger(merged.playbackTimes, "playbackTimes", 0);
+  assertPositiveInteger(merged.playbackBars, "playbackBars", 1);
   assertPositiveInteger(merged.playbackUntilBar, "playbackUntilBar", 1);
   return Object.freeze(merged);
 }
@@ -318,14 +318,26 @@ class Looper {
     return Array.from(this.tracks.keys()).filter((id) => this.play(id, now));
   }
 
-  /** The adapter found the clip it plays: its loop length drives the playback policy. */
+  /** The adapter found the clip it plays: from then on it is the track's take (length for the display). */
   setTakeLength(id, lengthBeats) {
     const track = this.requireTrack(id);
     if (track.state !== TrackState.PLAY_QUEUED && track.state !== TrackState.PLAYING) return;
-    const start = track.playStart;
+    track.take = { start: track.playStart, length: lengthBeats };
+    track.hasTake = true;
+  }
+
+  /**
+   * A clip launched while the transport was stopped (which starts it) is
+   * playing since `start`: the playback policy applies from there.
+   */
+  markPlaying(id, start, lengthBeats) {
+    const track = this.requireTrack(id);
+    track.state = TrackState.PLAYING;
+    track.playStart = start;
     track.take = { start, length: lengthBeats };
     track.hasTake = true;
-    track.events = track.events.filter((e) => !e.playbackEnd);
+    track.previousTake = null;
+    track.events = [];
     this.schedulePlaybackEnd(track, start);
   }
 
@@ -564,29 +576,21 @@ class Looper {
       { kind: "action", at: at - this.launchLead(), action: { type: ActionType.PLAY, trackId: track.id } },
       { kind: "state", at, state: TrackState.PLAYING }
     );
-    // Without a take in this run the length comes later, from setTakeLength.
-    if (track.take && track.take.length !== null) this.schedulePlaybackEnd(track, at);
+    this.schedulePlaybackEnd(track, at);
   }
 
   /** Applies the track's playback policy starting at `loopStart`. */
   schedulePlaybackEnd(track, loopStart) {
-    const { playbackMode, playbackTimes, playbackUntilBar } = track.settings;
+    const { playbackMode, playbackBars, playbackUntilBar } = track.settings;
     if (playbackMode === "loop") return;
-    const loopLength = track.take.length;
     const target =
-      playbackMode === "times"
-        ? loopStart + playbackTimes * loopLength
+      playbackMode === "bars"
+        ? loopStart + playbackBars * beatsPerBar(this.signature)
         : Math.max(loopStart, this.planBarToBeat(playbackUntilBar));
     const at = ceilToGrid(target, this.gridBeats);
     track.events.push(
-      {
-        kind: "action",
-        at: at - this.launchLead(),
-        action: { type: ActionType.STOP, trackId: track.id },
-        state: TrackState.STOP_QUEUED,
-        playbackEnd: true,
-      },
-      { kind: "state", at, state: TrackState.STOPPED, playbackEnd: true }
+      { kind: "action", at: at - this.launchLead(), action: { type: ActionType.STOP, trackId: track.id }, state: TrackState.STOP_QUEUED },
+      { kind: "state", at, state: TrackState.STOPPED }
     );
   }
 

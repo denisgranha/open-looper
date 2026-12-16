@@ -22,7 +22,7 @@ const TO_TRACKS = "ol_to_tracks";
 const TICK_MS = 20;
 
 const START_MODE_LABELS = { manual: "Manual", bar: "At bar" };
-const PLAYBACK_MODE_LABELS = { loop: "Loop", times: "Times", untilBar: "Until bar" };
+const PLAYBACK_MODE_LABELS = { loop: "Loop", bars: "Bars", untilBar: "Until bar" };
 const MIDI_RECORD_QUANTIZATION_LABELS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 // ---------------------------------------------------------------------------
@@ -288,7 +288,7 @@ function buildTrack() {
 
   // core.CONDITIONAL_SETTINGS: the track script shows these controls and their
   // "<key>Label" comments only while they apply. Controls that never apply at
-  // the same time share a position (Bar / Order, Times / Until bar).
+  // the same time share a position (Bar / Order, Bars / Until bar).
   p.comment("Start", [8, 126, 60, 18], "startModeLabel");
   setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 144, 60, 18]), "startMode");
   p.comment("Bar", [72, 126, 40, 18], "startBarLabel");
@@ -300,8 +300,8 @@ function buildTrack() {
 
   p.comment("Playback", [236, 38, 70, 18]);
   setting(p.menu("playbackMode", "Playback Mode", labelsFor(core.PLAYBACK_MODES, PLAYBACK_MODE_LABELS), 0, [236, 56, 70, 18]), "playbackMode");
-  p.comment("Times", [236, 78, 40, 18], "playbackTimesLabel");
-  setting(p.integer("playbackTimes", "Playback Times", 0, 99, d.playbackTimes, [236, 96, 40, 18]), "playbackTimes");
+  p.comment("Bars", [236, 78, 40, 18], "playbackBarsLabel");
+  setting(p.integer("playbackBars", "Playback Bars", 1, 999, d.playbackBars, [236, 96, 40, 18]), "playbackBars");
   p.comment("Until bar", [236, 78, 60, 18], "playbackUntilBarLabel");
   setting(p.integer("playbackUntilBar", "Until Bar", 1, 999, d.playbackUntilBar, [236, 96, 40, 18]), "playbackUntilBar");
 

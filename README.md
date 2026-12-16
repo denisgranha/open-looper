@@ -60,11 +60,12 @@ without erasing previous takes.
 
 ### Playback (both modes)
 
-**Loop** (until you stop it), **Times** (N repeats after recording) or
-**Until bar** (stops when that bar starts).
+**Loop** (until you stop it), **Bars** (plays that many bars, counted from
+when the loop starts playing) or **Until bar** (stops when that bar of the
+plan starts).
 
 The device only shows the settings that apply: Bar with Start *At bar*, Order
-with Start *Manual*, Times or Until bar with that playback mode.
+with Start *Manual*, Bars or Until bar with that playback mode.
 
 ### Buttons
 
@@ -74,11 +75,11 @@ Every button and setting is a Live parameter: map them to your controller with
 | Button | What it does |
 |---|---|
 | NEXT (master) | Records the next empty planned manual track, by its *Order* |
-| PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live |
+| PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
 | STOP ALL (master) | Stops every track at the next quantization boundary |
 | RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
 | REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
-| PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records |
+| PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 
 Being mappable, the buttons are also automatable: with Live's *Automation Arm*
 on, a press made while a track records ends up in the take as clip automation.
