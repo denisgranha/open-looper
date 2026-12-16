@@ -25,7 +25,7 @@ const ENVELOPE_CLEAR_DELAYS_MS = [250, 1000, 3000];
 const MIDI_RECORD_QUANTIZATIONS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 /** Master parameters (patch varnames) read on init. */
-const PARAMETERS = ["autostart", "disarmafterrecord", "midiquant"];
+const PARAMETERS = ["disarmafterrecord", "midiquant"];
 
 /** Created by `init`: the Live API is not available before live.thisdevice fires. */
 let song = null;
@@ -206,10 +206,6 @@ function restart() {
   for (const entry of liveTracks.values()) entry.recordSlot = null;
 }
 
-function autostart(enabled) {
-  looper.autoStart = Boolean(enabled);
-}
-
 function disarmafterrecord(enabled) {
   disarmAfterRecord = Boolean(enabled);
 }
@@ -221,7 +217,7 @@ function midiquant(index) {
 }
 
 function dispatchParameter(name, value) {
-  const handlers = { autostart, disarmafterrecord, midiquant };
+  const handlers = { disarmafterrecord, midiquant };
   handlers[name](Array.isArray(value) ? value[0] : value);
 }
 

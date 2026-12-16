@@ -141,8 +141,6 @@ test("scheduled tracks launch at their start bar (the example song)", () => {
   }
 });
 
-test("scheduled tracks wait when auto start is disabled", () => {
-  const looper = new Looper({ quantization: ONE_BAR, autoStart: false });
   looper.upsertTrack("guitar", planned({ startMode: "bar", startBar: 2 }));
   assert.deepEqual(run(looper, 0, 20), []);
   assert.equal(looper.snapshot("guitar").state, TrackState.EMPTY);

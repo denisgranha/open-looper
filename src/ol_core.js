@@ -181,8 +181,6 @@ const DEFAULT_OPTIONS = Object.freeze({
   signature: { numerator: 4, denominator: 4 },
   /** Live enum value of Song.clip_trigger_quantization. */
   quantization: 4,
-  /** When false, tracks in "bar" start mode wait instead of launching automatically. */
-  autoStart: true,
 });
 
 function isPlanned(track) {
@@ -194,7 +192,6 @@ class Looper {
     const merged = Object.assign({}, DEFAULT_OPTIONS, options);
     this.signature = Object.assign({}, merged.signature);
     this.quantization = merged.quantization;
-    this.autoStart = merged.autoStart;
     this.tracks = new Map();
     this.registrationCounter = 0;
     /** Song time of bar 1 of the plan: track start bars are relative to it. */
@@ -578,7 +575,7 @@ class Looper {
   }
 
   scheduleAutoStart(track, now) {
-    if (!this.autoStart || !isPlanned(track) || track.settings.startMode !== "bar" || track.state !== TrackState.EMPTY) return;
+    if (!isPlanned(track) || track.settings.startMode !== "bar" || track.state !== TrackState.EMPTY) return;
     const start = ceilToGrid(this.planBarToBeat(track.settings.startBar), this.gridBeats);
     const lead = this.launchLead();
     // With quantization, the window closes at the boundary; without it, Live

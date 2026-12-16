@@ -246,10 +246,8 @@ function buildMaster() {
   p.comment("RESTART", [188, 38, 60, 18]);
   p.trigger(p.button("restart", "Restart Plan", [188, 56, 40, 40]), "restart", script);
 
-  p.comment("Auto start", [264, 38, 80, 18]);
-  p.forward(p.toggle("autostart", "Auto Start", 1, [264, 56, 18, 18]), "autostart", script);
-  p.comment("Disarm after rec", [264, 78, 100, 18]);
-  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [264, 96, 18, 18]), "disarmafterrecord", script);
+  p.comment("Disarm after rec", [264, 38, 100, 18]);
+  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [264, 56, 18, 18]), "disarmafterrecord", script);
 
   p.comment("MIDI rec quantize", [8, 110, 110, 18]);
   p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [8, 128, 110, 18]), "midiquant", script);

@@ -562,12 +562,12 @@
 						220,
 						22
 					],
-					"text": "Auto start",
+					"text": "Disarm after rec",
 					"presentation": 1,
 					"presentation_rect": [
 						264,
 						38,
-						80,
+						100,
 						18
 					]
 				}
@@ -584,15 +584,15 @@
 						220,
 						22
 					],
-					"varname": "autostart",
+					"varname": "disarmafterrecord",
 					"outlettype": [
 						""
 					],
 					"parameter_enable": 1,
 					"saved_attribute_attributes": {
 						"valueof": {
-							"parameter_longname": "Auto Start",
-							"parameter_shortname": "Auto Start",
+							"parameter_longname": "Disarm After Rec",
+							"parameter_shortname": "Disarm After Rec",
 							"parameter_type": 2,
 							"parameter_enum": [
 								"off",
@@ -625,7 +625,7 @@
 						220,
 						22
 					],
-					"text": "prepend autostart",
+					"text": "prepend disarmafterrecord",
 					"outlettype": [
 						""
 					]
@@ -643,87 +643,6 @@
 						220,
 						22
 					],
-					"text": "Disarm after rec",
-					"presentation": 1,
-					"presentation_rect": [
-						264,
-						78,
-						100,
-						18
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-29",
-					"maxclass": "live.toggle",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"patching_rect": [
-						280,
-						380,
-						220,
-						22
-					],
-					"varname": "disarmafterrecord",
-					"outlettype": [
-						""
-					],
-					"parameter_enable": 1,
-					"saved_attribute_attributes": {
-						"valueof": {
-							"parameter_longname": "Disarm After Rec",
-							"parameter_shortname": "Disarm After Rec",
-							"parameter_type": 2,
-							"parameter_enum": [
-								"off",
-								"on"
-							],
-							"parameter_initial_enable": 1,
-							"parameter_initial": [
-								1
-							]
-						}
-					},
-					"presentation": 1,
-					"presentation_rect": [
-						264,
-						96,
-						18,
-						18
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-30",
-					"maxclass": "newobj",
-					"numinlets": 1,
-					"numoutlets": 1,
-					"patching_rect": [
-						540,
-						380,
-						220,
-						22
-					],
-					"text": "prepend disarmafterrecord",
-					"outlettype": [
-						""
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-31",
-					"maxclass": "live.comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						20,
-						420,
-						220,
-						22
-					],
 					"text": "MIDI rec quantize",
 					"presentation": 1,
 					"presentation_rect": [
@@ -736,13 +655,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-32",
+					"id": "obj-29",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
 					"patching_rect": [
 						280,
-						420,
+						380,
 						220,
 						22
 					],
@@ -786,13 +705,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-33",
+					"id": "obj-30",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
 						540,
-						420,
+						380,
 						220,
 						22
 					],
@@ -1084,30 +1003,6 @@
 				"patchline": {
 					"source": [
 						"obj-30",
-						0
-					],
-					"destination": [
-						"obj-3",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-32",
-						0
-					],
-					"destination": [
-						"obj-33",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-33",
 						0
 					],
 					"destination": [
