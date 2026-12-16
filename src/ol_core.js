@@ -16,6 +16,9 @@
 // Timing
 // ---------------------------------------------------------------------------
 
+/** Version and commit of this build, e.g. "0.1.0 (a1b2c3d)"; tools/build-amxd.js stamps it. */
+const BUILD = "development";
+
 const EPSILON = 1e-9;
 
 /** Index = Live enum value of Song.clip_trigger_quantization. */
@@ -628,6 +631,7 @@ function describeTrack(snapshot, settings, now, barLength) {
 }
 
 module.exports = {
+  BUILD,
   QUANTIZATIONS,
   RECORD_MODES,
   PLANNED_SETTINGS,

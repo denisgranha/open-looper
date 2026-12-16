@@ -39,3 +39,8 @@ test("inlined core exposes the same API as src/ol_core.js", () => {
   const bundled = vm.runInNewContext(coreModuleExpression());
   assert.deepEqual(Object.keys(bundled).sort(), Object.keys(require("../src/ol_core.js")).sort());
 });
+
+test("the inlined core carries the build label", () => {
+  const bundled = vm.runInNewContext(coreModuleExpression("9.9.9 (abc1234)"));
+  assert.equal(bundled.BUILD, "9.9.9 (abc1234)");
+});

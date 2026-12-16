@@ -24,6 +24,7 @@
  * Usage: node tools/build-amxd.js
  */
 
+const { execFileSync } = require("node:child_process");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DEVICES } = require("./build-patches.js");
@@ -35,14 +36,29 @@ const BUILD_DIR = path.join(ROOT, "build");
 /** Both devices are audio effects: they work on audio and MIDI tracks alike. */
 const DEVICE_TYPE = "aaaa";
 const CORE_REQUIRE = 'require("ol_core")';
+const BUILD_PLACEHOLDER = 'const BUILD = "development";';
 
 // ---------------------------------------------------------------------------
 // Scripts
 // ---------------------------------------------------------------------------
 
+/** "0.1.0 (a1b2c3d)", with "-dirty" when the working tree has uncommitted changes. */
+function buildLabel() {
+  const { version } = JSON.parse(fs.readFileSync(path.join(ROOT, "package.json"), "utf8"));
+  try {
+    const git = (...args) => execFileSync("git", args, { cwd: ROOT, encoding: "utf8" }).trim();
+    const dirty = git("status", "--porcelain") ? "-dirty" : "";
+    return `${version} (${git("rev-parse", "--short", "HEAD")}${dirty})`;
+  } catch {
+    return `${version} (unknown commit)`;
+  }
+}
+
 /** An expression that evaluates ol_core.js as a CommonJS module and yields its exports. */
-function coreModuleExpression() {
-  const core = fs.readFileSync(path.join(SRC_DIR, "ol_core.js"), "utf8");
+function coreModuleExpression(label = buildLabel()) {
+  const source = fs.readFileSync(path.join(SRC_DIR, "ol_core.js"), "utf8");
+  if (!source.includes(BUILD_PLACEHOLDER)) throw new Error(`ol_core.js: missing ${BUILD_PLACEHOLDER}`);
+  const core = source.replace(BUILD_PLACEHOLDER, () => `const BUILD = ${JSON.stringify(label)};`);
   return `(function () {\nconst module = { exports: {} };\n${core}\nreturn module.exports;\n})()`;
 }
 
@@ -157,6 +173,7 @@ function amxdName(maxpatName) {
 
 if (require.main === module) {
   fs.mkdirSync(BUILD_DIR, { recursive: true });
+  console.log(`Open Looper ${buildLabel()}`);
   for (const [maxpatName, build] of Object.entries(DEVICES)) {
     const fileName = amxdName(maxpatName);
     fs.writeFileSync(path.join(BUILD_DIR, fileName), buildAmxd(embedScripts(build()), fileName));
@@ -164,4 +181,4 @@ if (require.main === module) {
   }
 }
 
-module.exports = { amxdName, buildAmxd, bundleScript, coreModuleExpression, embedScripts, readAmxd };
+module.exports = { amxdName, buildAmxd, buildLabel, bundleScript, coreModuleExpression, embedScripts, readAmxd };

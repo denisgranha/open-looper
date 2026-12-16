@@ -54,6 +54,7 @@ let lastTickMs = null;
 
 function init() {
   devicePatcher = this.patcher;
+  post(`Open Looper Master ${core.BUILD}\n`);
   connect();
 }
 

@@ -41,6 +41,7 @@ let connected = false;
 
 function init() {
   devicePatcher = this.patcher;
+  post(`Open Looper Track ${core.BUILD}\n`);
   trackApi = new LiveAPI(onTrackChanged, "this_device canonical_parent");
   trackApi.property = "name";
   trackId = String(trackApi.id);
