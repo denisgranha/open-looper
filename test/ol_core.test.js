@@ -16,6 +16,8 @@ const {
   describePlan,
   describeTrack,
   settingApplies,
+  PLAYBACK_SETTINGS,
+  DEFAULT_TRACK_SETTINGS,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -597,4 +599,8 @@ test("a clip launched with the transport stopped plays under the playback policy
   const actions = run(looper, 0, 9);
   assert.deepEqual(actions.map((a) => [a.type, a.at]), [[ActionType.STOP, 4]]); // bar 3 starts at 8
   assert.equal(looper.snapshot("gtr").state, TrackState.STOPPED);
+});
+
+test("the locked playback settings are real settings", () => {
+  for (const key of PLAYBACK_SETTINGS) assert.ok(key in DEFAULT_TRACK_SETTINGS, key);
 });

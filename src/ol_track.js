@@ -33,6 +33,8 @@ const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
 /** Whether a master has accepted this track's registration. */
 let connected = false;
+/** Whether the playback settings are greyed out (see updateLocks). */
+let playbackLocked = false;
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -109,6 +111,7 @@ function registered(id) {
 function stopped() {
   lastState = null;
   showPlan();
+  updateLocks();
 }
 
 /** The master device was removed. */
@@ -116,6 +119,7 @@ function bye() {
   connected = false;
   lastState = null;
   outlet(OUTLET_DISPLAY, "set", "Waiting for master...");
+  updateLocks();
 }
 
 function state(id, trackState, takeStart, takeLength, nextEventAt) {
@@ -127,6 +131,19 @@ function state(id, trackState, takeStart, takeLength, nextEventAt) {
     takeLength: orNull(takeLength),
     nextEventAt: orNull(nextEventAt),
   };
+  updateLocks();
+}
+
+/** Greys out the playback settings while they cannot change (core.PLAYBACK_LOCKED_STATES). */
+function updateLocks() {
+  if (!devicePatcher) return;
+  const locked = Boolean(lastState) && core.PLAYBACK_LOCKED_STATES.includes(lastState.state);
+  if (locked === playbackLocked) return;
+  playbackLocked = locked;
+  for (const key of core.PLAYBACK_SETTINGS) {
+    const box = devicePatcher.getnamed(key);
+    if (box) box.message("active", locked ? 0 : 1);
+  }
 }
 
 function time(now, barLength) {

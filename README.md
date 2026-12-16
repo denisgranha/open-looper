@@ -64,6 +64,9 @@ without erasing previous takes.
 when the loop starts playing) or **Until bar** (stops when that bar of the
 plan starts).
 
+The playback settings are fixed when a loop starts playing, so they are greyed
+out until it stops.
+
 The device only shows the settings that apply: Bar with Start *At bar*, Order
 with Start *Manual*, Bars or Until bar with that playback mode.
 

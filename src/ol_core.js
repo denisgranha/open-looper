@@ -172,6 +172,13 @@ const TrackState = Object.freeze({
   PLAY_QUEUED: "playQueued",
 });
 
+/**
+ * The playback policy is fixed when a take is queued to play or starts
+ * playing, so the device locks these settings in those states.
+ */
+const PLAYBACK_SETTINGS = Object.freeze(["playbackMode", "playbackBars", "playbackUntilBar"]);
+const PLAYBACK_LOCKED_STATES = Object.freeze([TrackState.PLAY_QUEUED, TrackState.PLAYING, TrackState.STOP_QUEUED]);
+
 const ActionType = Object.freeze({
   RECORD: "record",
   /** Ends a recording early: Live closes the clip on the launch boundary and plays it. */
@@ -686,6 +693,8 @@ module.exports = {
   RECORD_MODES,
   CONDITIONAL_SETTINGS,
   settingApplies,
+  PLAYBACK_SETTINGS,
+  PLAYBACK_LOCKED_STATES,
   TRACK_BUTTONS,
   START_MODES,
   PLAYBACK_MODES,
