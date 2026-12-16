@@ -78,8 +78,8 @@ Every button and setting is a Live parameter: map them to your controller with
 
 Being mappable, the buttons are also automatable: with Live's *Automation Arm*
 on, a press made while a track records ends up in the take as clip automation.
-The looper removes those envelopes from every take, so a loop never presses a
-button on its own.
+The looper ignores presses that come from clip automation and removes those
+envelopes from every take, so a loop never presses a button on its own.
 
 Every command and every action the looper sends to Live is written to the Max
 Console (*Open Looper: …*), which helps to tell what happened when something

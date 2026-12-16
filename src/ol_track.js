@@ -28,8 +28,8 @@ const PLANNED_CONTROLS = core.PLANNED_SETTINGS.flatMap((key) => [key, `${key}Lab
 let trackId = null;
 let trackApi = null;
 let devicePatcher = null;
-/** Live ids of this device's command button parameters, sent to the master. */
-let buttonParameterIds = [];
+/** Command -> LiveAPI of its button parameter (rec, playstop, mute). */
+let buttonParameters = {};
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
 /** Whether a master has accepted this track's registration. */
@@ -45,7 +45,7 @@ function init() {
   trackApi.property = "name";
   trackId = String(trackApi.id);
   settings.name = trackApi.get("name")[0];
-  buttonParameterIds = findButtonParameters();
+  buttonParameters = findButtonParameters();
   for (const key of Object.keys(core.DEFAULT_TRACK_SETTINGS)) {
     const box = this.patcher.getnamed(key);
     if (box) applySetting(key, box.getvalueof());
@@ -170,22 +170,41 @@ function register() {
   const message = ["register", trackId];
   for (const [key, value] of Object.entries(settings)) message.push(key, value);
   outlet(OUTLET_MASTER, message);
-  if (buttonParameterIds.length) outlet(OUTLET_MASTER, ["buttons", trackId, ...buttonParameterIds]);
+  const ids = Object.values(buttonParameters).map((parameter) => parameter.id);
+  outlet(OUTLET_MASTER, ["buttons", trackId, ...ids]);
 }
 
-/** Ids of the REC, PLAY/STOP and MUTE parameters, found by name among this device's parameters. */
+/** The REC, PLAY/STOP and MUTE parameters, found by name among this device's parameters. */
 function findButtonParameters() {
-  const names = Object.values(core.TRACK_BUTTONS);
+  const commandsByName = {};
+  for (const [command, name] of Object.entries(core.TRACK_BUTTONS)) commandsByName[name] = command;
   const list = new LiveAPI("this_device").get("parameters");
-  const ids = [];
+  const found = {};
   for (let i = 0; i + 1 < list.length; i += 2) {
     if (list[i] !== "id") continue;
     const parameter = new LiveAPI(`id ${list[i + 1]}`);
-    if (names.includes(parameter.get("name")[0])) ids.push(list[i + 1]);
+    const command = commandsByName[parameter.get("name")[0]];
+    if (command) found[command] = parameter;
   }
-  return ids;
+  const missing = Object.keys(core.TRACK_BUTTONS).filter((command) => !found[command]);
+  if (missing.length) post(`Open Looper: button parameters not found: ${missing.join(", ")}\n`);
+  return found;
+}
+
+/**
+ * A press replayed by clip automation (DeviceParameter.automation_state 1:
+ * automation active) is not the player's: a loop must never press a button.
+ */
+function fromAutomation(command) {
+  const parameter = buttonParameters[command];
+  return Boolean(parameter) && parameter.get("automation_state")[0] === 1;
 }
 
 function sendCommand(command) {
-  if (trackId !== null) outlet(OUTLET_MASTER, command, trackId);
+  if (trackId === null) return;
+  if (fromAutomation(command)) {
+    post(`Open Looper: ${settings.name}: ${command} ignored, it came from clip automation\n`);
+    return;
+  }
+  outlet(OUTLET_MASTER, command, trackId);
 }

@@ -19,6 +19,9 @@ const OUTLET_STATUS = 1;
 const core = require("ol_core");
 
 /** Live enum values of Song.midi_recording_quantization, in menu order. */
+/** After a take ends, its button automation is cleared again after these delays. */
+const ENVELOPE_CLEAR_DELAYS_MS = [250, 1000, 3000];
+
 const MIDI_RECORD_QUANTIZATIONS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 /** Master parameters (patch varnames) read on init. */
@@ -82,6 +85,7 @@ function tick() {
     return;
   }
   if (!syncSongSettings()) return;
+  runDueEnvelopeClears();
   if (!isPlaying()) {
     if (wasPlaying) {
       // Tracks go back to showing their plan; the next play broadcasts every state again.
@@ -130,7 +134,13 @@ function register(trackId, ...pairs) {
     return;
   }
   if (!liveTracks.has(id)) {
-    liveTracks.set(id, { track: new LiveAPI(`id ${id}`), recordSlot: null, takeSlot: null, buttonParameterIds: [] });
+    liveTracks.set(id, {
+      track: new LiveAPI(`id ${id}`),
+      recordSlot: null,
+      takeSlot: null,
+      buttonParameterIds: [],
+      envelopeClearsAt: null,
+    });
   }
   lastSnapshots.delete(id); // force a state broadcast to the new device
   outlet(OUTLET_TRACKS, ["registered", id]);
@@ -139,7 +149,7 @@ function register(trackId, ...pairs) {
 /** buttons <trackId> <parameterId>...: the track device's command button parameters. */
 function buttons(trackId, ...parameterIds) {
   const entry = liveTracks.get(String(trackId));
-  if (entry) entry.buttonParameterIds = parameterIds;
+  if (entry) entry.buttonParameterIds = parameterIds.filter((id) => Number(id) > 0);
 }
 
 function unregister(trackId) {
@@ -249,7 +259,9 @@ function execute(action) {
     case core.ActionType.RECORD_END:
       if (disarmAfterRecord) track.set("arm", 0);
       ensureLooping(entry.takeSlot);
+      // Live may finish writing the take's automation after this tick: clear again shortly after.
       clearButtonAutomation(entry);
+      entry.envelopeClearsAt = ENVELOPE_CLEAR_DELAYS_MS.map((delay) => Date.now() + delay);
       logAction(action, entry.takeSlot);
       break;
     case core.ActionType.STOP:
@@ -266,6 +278,7 @@ function execute(action) {
         return;
       }
       ensureLooping(entry.takeSlot);
+      clearButtonAutomation(entry);
       entry.takeSlot.call("fire");
       logAction(action, entry.takeSlot);
       break;
@@ -289,9 +302,30 @@ function hasClip(slot) {
  * automation, so their envelopes are removed from every take.
  */
 function clearButtonAutomation(entry) {
-  if (!hasClip(entry.takeSlot)) return;
+  if (!hasClip(entry.takeSlot) || entry.buttonParameterIds.length === 0) return;
   const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
-  for (const parameterId of entry.buttonParameterIds) clip.call("clear_envelope", "id", parameterId);
+  const withEnvelope = entry.buttonParameterIds.filter((parameterId) => hasEnvelope(clip, parameterId));
+  if (withEnvelope.length === 0) return;
+  for (const parameterId of withEnvelope) clip.call("clear_envelope", "id", parameterId);
+  const left = withEnvelope.filter((parameterId) => hasEnvelope(clip, parameterId)).length;
+  log(`${entry.track.get("name")[0]}: button automation ${left ? `still in the take (${left} envelopes)` : "removed from the take"}`);
+}
+
+/** Clip.automation_envelope answers "id 0" when the parameter has no envelope in the clip. */
+function hasEnvelope(clip, parameterId) {
+  const envelope = clip.call("automation_envelope", "id", parameterId);
+  return Array.isArray(envelope) && Number(envelope[1]) > 0;
+}
+
+/** Retries of clearButtonAutomation scheduled by RECORD_END. */
+function runDueEnvelopeClears() {
+  const nowMs = Date.now();
+  for (const entry of liveTracks.values()) {
+    if (!entry.envelopeClearsAt || entry.envelopeClearsAt[0] > nowMs) continue;
+    entry.envelopeClearsAt.shift();
+    if (entry.envelopeClearsAt.length === 0) entry.envelopeClearsAt = null;
+    clearButtonAutomation(entry);
+  }
 }
 
 /** Takes always loop, however the recording ended. */
