@@ -305,17 +305,12 @@ function hasClip(slot) {
 function clearButtonAutomation(entry) {
   if (!hasClip(entry.takeSlot) || entry.buttonParameterIds.length === 0) return;
   const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
-  const withEnvelope = entry.buttonParameterIds.filter((parameterId) => hasEnvelope(clip, parameterId));
-  if (withEnvelope.length === 0) return;
-  for (const parameterId of withEnvelope) clip.call("clear_envelope", "id", parameterId);
-  const left = withEnvelope.filter((parameterId) => hasEnvelope(clip, parameterId)).length;
-  log(`${entry.track.get("name")[0]}: button automation ${left ? `still in the take (${left} envelopes)` : "removed from the take"}`);
-}
-
-/** Clip.automation_envelope answers "id 0" when the parameter has no envelope in the clip. */
-function hasEnvelope(clip, parameterId) {
-  const envelope = clip.call("automation_envelope", "id", parameterId);
-  return Array.isArray(envelope) && Number(envelope[1]) > 0;
+  for (const parameterId of entry.buttonParameterIds) clip.call("clear_envelope", "id", parameterId);
+  // automation_state 1 means an envelope is driving the parameter right now (e.g. the take is playing).
+  const stillAutomated = entry.buttonParameterIds.filter(
+    (parameterId) => new LiveAPI(`id ${parameterId}`).get("automation_state")[0] === 1
+  );
+  if (stillAutomated.length) log(`${entry.track.get("name")[0]}: button automation still active after clearing the take`);
 }
 
 /** Retries of clearButtonAutomation scheduled by RECORD_END. */
