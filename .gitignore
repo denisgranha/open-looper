@@ -1,7 +1,8 @@
 node_modules/
 .DS_Store
-# Max for Live backup files
-*.amxd~
-
-# Distributable devices, built by `npm run build:amxd` and attached to releases
+# Max for Live devices are never committed: releases ship the ones built by
+# `npm run build:amxd` (into build/), and devices saved from Max while
+# developing stay local. Also covers Max's backup files (*.amxd~).
 build/
+*.amxd
+*.amxd~
