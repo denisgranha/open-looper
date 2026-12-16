@@ -79,11 +79,19 @@ function roundToGrid(beat, gridBeats) {
 // Track settings
 // ---------------------------------------------------------------------------
 
+/** Index = value of the device's "Rec until REC again" toggle (0 off, 1 on). */
+const RECORD_MODES = Object.freeze(["planned", "free"]);
 const START_MODES = Object.freeze(["manual", "bar"]);
 const PLAYBACK_MODES = Object.freeze(["loop", "times", "untilBar"]);
 
 const DEFAULT_TRACK_SETTINGS = Object.freeze({
   name: "",
+  /**
+   * "free": REC starts recording and REC again closes the loop on the next
+   * launch boundary; the track is left out of the plan (NEXT, auto start).
+   * "planned": records `lengthBars`, launched by NEXT, REC or at `startBar`.
+   */
+  recordMode: "free",
   /** "manual": launched by NEXT or the track's REC button. "bar": launched automatically at `startBar`. */
   startMode: "manual",
   startBar: 1,
@@ -96,6 +104,9 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
   playbackUntilBar: 17,
 });
 
+/** Settings that only apply to planned recording. */
+const PLANNED_SETTINGS = Object.freeze(["startMode", "startBar", "order", "lengthBars"]);
+
 function assertPositiveInteger(value, key, min) {
   if (!Number.isInteger(value) || value < min) {
     throw new RangeError(`${key} must be an integer >= ${min}, got ${value}`);
@@ -104,6 +115,9 @@ function assertPositiveInteger(value, key, min) {
 
 function normalizeTrackSettings(settings) {
   const merged = Object.assign({}, DEFAULT_TRACK_SETTINGS, settings);
+  if (!RECORD_MODES.includes(merged.recordMode)) {
+    throw new RangeError(`Unknown recordMode: ${merged.recordMode}`);
+  }
   if (!START_MODES.includes(merged.startMode)) {
     throw new RangeError(`Unknown startMode: ${merged.startMode}`);
   }
@@ -134,6 +148,8 @@ const TrackState = Object.freeze({
 
 const ActionType = Object.freeze({
   RECORD: "record",
+  /** Ends a recording early: Live closes the clip on the launch boundary and plays it. */
+  CLOSE_RECORD: "closeRecord",
   RECORD_END: "recordEnd",
   STOP: "stop",
   PLAY: "play",
@@ -161,6 +177,10 @@ const DEFAULT_OPTIONS = Object.freeze({
   /** When true, mute/unmute is applied on the next quantization boundary. */
   quantizeMute: true,
 });
+
+function isPlanned(track) {
+  return track.settings.recordMode === "planned";
+}
 
 class Looper {
   constructor(options) {
@@ -224,10 +244,14 @@ class Looper {
 
   // -- Commands -------------------------------------------------------------
 
-  /** Records a new take on the next boundary. Returns false if the command does not apply. */
+  /**
+   * REC: records a new take on the next boundary or, while recording, closes
+   * the take there and plays it as a loop. Returns false if it does not apply.
+   */
   record(id, now) {
     const track = this.requireTrack(id);
     if (this.isPending(track)) return false;
+    if (track.state === TrackState.RECORDING) return this.closeRecording(track, now);
     this.scheduleRecord(track, nextBoundary(now, this.gridBeats));
     return true;
   }
@@ -235,7 +259,7 @@ class Looper {
   /** Records the next empty manual track in queue order. Returns its id, or null. */
   next(now) {
     const candidate = Array.from(this.tracks.values())
-      .filter((t) => t.settings.startMode === "manual" && t.state === TrackState.EMPTY)
+      .filter((t) => isPlanned(t) && t.settings.startMode === "manual" && t.state === TrackState.EMPTY)
       .sort((a, b) => a.settings.order - b.settings.order || a.registration - b.registration)[0];
     if (!candidate) return null;
     this.scheduleRecord(candidate, nextBoundary(now, this.gridBeats));
@@ -272,7 +296,13 @@ class Looper {
       return true;
     }
     if (track.state !== TrackState.RECORDING && track.state !== TrackState.PLAYING) return false;
-    this.scheduleStop(track, nextBoundary(now, this.gridBeats));
+    const at = nextBoundary(now, this.gridBeats);
+    if (track.state === TrackState.RECORDING && track.take.length === null) {
+      // A free recording stopped before being closed keeps what was recorded until `at`.
+      track.take.length = at - track.take.start;
+      track.events.push({ kind: "recordEnd", at });
+    }
+    this.scheduleStop(track, at);
     return true;
   }
 
@@ -434,17 +464,34 @@ class Looper {
     return this.gridBeats;
   }
 
+  /** Free recordings have no length (null) until they are closed. */
   scheduleRecord(track, start) {
-    const length = track.settings.lengthBars * beatsPerBar(this.signature);
+    const length = isPlanned(track) ? track.settings.lengthBars * beatsPerBar(this.signature) : null;
     track.state = TrackState.RECORD_QUEUED;
     track.previousTake = track.hasTake ? track.take : null;
     track.take = { start, length };
     track.events = track.events.filter((e) => e.kind === "mute");
     track.events.push(
       { kind: "action", at: start - this.launchLead(), action: { type: ActionType.RECORD, trackId: track.id, lengthBeats: length } },
-      { kind: "state", at: start, state: TrackState.RECORDING },
-      { kind: "recordEnd", at: start + length }
+      { kind: "state", at: start, state: TrackState.RECORDING }
     );
+    if (length !== null) track.events.push({ kind: "recordEnd", at: start + length });
+  }
+
+  /** Ends the current recording on the next boundary; from then on it plays as a loop. */
+  closeRecording(track, now) {
+    const end = Math.max(nextBoundary(now, this.gridBeats), track.take.start + this.gridBeats);
+    if (end <= track.take.start + EPSILON) return false; // nothing recorded yet (no quantization)
+    const scheduledEnd = track.events.find((e) => e.kind === "recordEnd");
+    // A planned take that already ends by then needs nothing.
+    if (scheduledEnd && scheduledEnd.at <= end + EPSILON) return false;
+    track.take.length = end - track.take.start;
+    track.events = track.events.filter((e) => e.kind !== "recordEnd");
+    track.events.push(
+      { kind: "action", at: end - this.launchLead(), action: { type: ActionType.CLOSE_RECORD, trackId: track.id } },
+      { kind: "recordEnd", at: end }
+    );
+    return true;
   }
 
   scheduleStop(track, at) {
@@ -483,7 +530,7 @@ class Looper {
   }
 
   scheduleAutoStart(track, now) {
-    if (!this.autoStart || track.settings.startMode !== "bar" || track.state !== TrackState.EMPTY) return;
+    if (!this.autoStart || !isPlanned(track) || track.settings.startMode !== "bar" || track.state !== TrackState.EMPTY) return;
     const start = ceilToGrid(this.planBarToBeat(track.settings.startBar), this.gridBeats);
     const lead = this.launchLead();
     // With quantization, the window closes at the boundary; without it, Live
@@ -545,12 +592,16 @@ class Looper {
  */
 /** What a track will do when the plan starts: shown while the transport is stopped. */
 function describePlan(settings) {
+  if (settings.recordMode === "free") return "READY";
   return settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`;
 }
 
 function describeTrack(snapshot, settings, now, barLength) {
   const toBar = (beat) => Math.floor(beat / barLength + EPSILON) + 1;
+  const elapsedBars = () => Math.floor((now - snapshot.takeStart) / barLength + EPSILON) + 1;
   const loopPosition = () => {
+    // A free recording has no length until it is closed: count bars instead.
+    if (snapshot.takeLength === null) return String(Math.max(1, elapsedBars()));
     const bars = Math.round(snapshot.takeLength / barLength);
     const elapsed = Math.floor((now - snapshot.takeStart) / barLength + EPSILON);
     // Positive modulo: the transport may have been moved before the take started.
@@ -571,6 +622,8 @@ function describeTrack(snapshot, settings, now, barLength) {
 
 module.exports = {
   QUANTIZATIONS,
+  RECORD_MODES,
+  PLANNED_SETTINGS,
   START_MODES,
   PLAYBACK_MODES,
   DEFAULT_TRACK_SETTINGS,

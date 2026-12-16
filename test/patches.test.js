@@ -5,6 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
+const { PLANNED_SETTINGS } = require("../src/ol_core.js");
 
 for (const [fileName, build] of Object.entries(DEVICES)) {
   test(`${fileName} wiring is valid`, () => {
@@ -41,3 +42,12 @@ for (const [fileName, build] of Object.entries(DEVICES)) {
     assert.equal(committed, serialize(build()), "run `npm run build:patches`");
   });
 }
+
+test("the track device has every control hidden in free mode", () => {
+  const varnames = new Set(DEVICES["OpenLooperTrack.maxpat"]().patcher.boxes.map(({ box }) => box.varname));
+  for (const key of PLANNED_SETTINGS) {
+    assert.ok(varnames.has(key), `missing control ${key}`);
+    assert.ok(varnames.has(`${key}Label`), `missing label ${key}Label`);
+  }
+  assert.ok(varnames.has("recordMode"), "missing the record mode toggle");
+});

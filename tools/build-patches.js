@@ -62,8 +62,9 @@ class PatchBuilder {
     return this.add("message", Object.assign({ text, numinlets: 2, numoutlets: 1, outlettype: [""] }, presented(presentationRect)));
   }
 
-  comment(text, presentationRect) {
-    return this.add("live.comment", Object.assign({ text, numinlets: 1 }, presented(presentationRect)));
+  /** A `varname` lets the script find the comment, e.g. to hide it. */
+  comment(text, presentationRect, varname) {
+    return this.add("live.comment", Object.assign({ text, numinlets: 1 }, varname ? { varname } : {}, presented(presentationRect)));
   }
 
   button(varname, longname, presentationRect) {
@@ -284,14 +285,19 @@ function buildTrack() {
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);
 
-  p.comment("Start", [8, 104, 60, 18]);
-  setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 122, 60, 18]), "startMode");
-  p.comment("Bar", [72, 104, 40, 18]);
-  setting(p.integer("startBar", "Start Bar", 1, 999, d.startBar, [72, 122, 40, 18]), "startBar");
-  p.comment("Order", [116, 104, 40, 18]);
-  setting(p.integer("order", "Order", 0, 99, d.order, [116, 122, 40, 18]), "order");
-  p.comment("Length", [160, 104, 50, 18]);
-  setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [160, 122, 40, 18]), "lengthBars");
+  // The toggle's 0/1 is an index into core.RECORD_MODES ("planned", "free").
+  setting(p.toggle("recordMode", "Free Record", core.RECORD_MODES.indexOf(d.recordMode), [8, 104, 18, 18]), "recordMode");
+  p.comment("Rec until REC again", [28, 103, 150, 18]);
+
+  // core.PLANNED_SETTINGS: the track script hides these controls and their "<key>Label" comments in free mode.
+  p.comment("Start", [8, 126, 60, 18], "startModeLabel");
+  setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 144, 60, 18]), "startMode");
+  p.comment("Bar", [72, 126, 40, 18], "startBarLabel");
+  setting(p.integer("startBar", "Start Bar", 1, 999, d.startBar, [72, 144, 40, 18]), "startBar");
+  p.comment("Order", [116, 126, 40, 18], "orderLabel");
+  setting(p.integer("order", "Order", 0, 99, d.order, [116, 144, 40, 18]), "order");
+  p.comment("Length", [160, 126, 50, 18], "lengthBarsLabel");
+  setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [160, 144, 40, 18]), "lengthBars");
 
   p.comment("Playback", [236, 38, 70, 18]);
   setting(p.menu("playbackMode", "Playback Mode", labelsFor(core.PLAYBACK_MODES, PLAYBACK_MODE_LABELS), 0, [236, 56, 70, 18]), "playbackMode");

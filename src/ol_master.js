@@ -130,19 +130,19 @@ function unregister(trackId) {
 }
 
 function rec(trackId) {
-  runTrackCommand(trackId, (id, now) => looper.record(id, now));
+  runTrackCommand(trackId, "rec", (id, now) => looper.record(id, now));
 }
 
 function playstop(trackId) {
-  runTrackCommand(trackId, (id, now) => looper.playStop(id, now));
+  runTrackCommand(trackId, "playstop", (id, now) => looper.playStop(id, now));
 }
 
 function stop(trackId) {
-  runTrackCommand(trackId, (id, now) => looper.stop(id, now));
+  runTrackCommand(trackId, "stop", (id, now) => looper.stop(id, now));
 }
 
 function mute(trackId) {
-  runTrackCommand(trackId, (id, now) => looper.toggleMute(id, now));
+  runTrackCommand(trackId, "mute", (id, now) => looper.toggleMute(id, now));
 }
 
 // ---------------------------------------------------------------------------
@@ -197,6 +197,7 @@ function execute(action) {
   const entry = liveTracks.get(action.trackId);
   if (!entry) return;
   const track = entry.track;
+  log(`${trackName(action.trackId)}: ${action.type}`);
   switch (action.type) {
     case core.ActionType.RECORD: {
       if (!track.get("can_be_armed")[0]) {
@@ -207,7 +208,18 @@ function execute(action) {
       track.set("arm", 1);
       entry.recordSlot = emptyClipSlot(track);
       // Live applies the global launch quantization; record_length is in beats.
-      entry.recordSlot.call("fire", action.lengthBeats);
+      // Without a length, Live records until the slot is fired again (CLOSE_RECORD).
+      if (action.lengthBeats === null) entry.recordSlot.call("fire");
+      else entry.recordSlot.call("fire", action.lengthBeats);
+      break;
+    }
+    case core.ActionType.CLOSE_RECORD: {
+      // Firing the recording slot again ends the take on the launch boundary and loops it.
+      const slot = entry.recordSlot || entry.takeSlot;
+      if (!slot) return;
+      entry.takeSlot = slot;
+      entry.recordSlot = null;
+      slot.call("fire");
       break;
     }
     case core.ActionType.RECORD_END:
@@ -275,10 +287,17 @@ function songTime() {
 // Helpers
 // ---------------------------------------------------------------------------
 
-function runTrackCommand(trackId, command) {
+function runTrackCommand(trackId, name, command) {
   const id = String(trackId);
   if (!looper.hasTrack(id) || !ensurePlaying()) return;
-  command(id, songTime());
+  const before = looper.snapshot(id).state;
+  const applied = command(id, songTime());
+  log(`${trackName(id)}: ${name} in state ${before}${applied === false ? " (ignored)" : ""}`);
+}
+
+/** One line per command and Live action in the Max Console, to follow what the looper did. */
+function log(text) {
+  post(`Open Looper: ${text}\n`);
 }
 
 function ensurePlaying() {

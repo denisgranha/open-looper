@@ -28,30 +28,57 @@ Each device is a single file: its scripts are embedded, nothing else to install.
 ## Usage
 
 1. Put **one** Open Looper Master on the Master track.
-2. Put an Open Looper Track on each track you want to loop and set it up:
-   - **Start**: `Manual` (launched with NEXT or its REC button) or `At bar`
-     (launches itself at the bar set in **Bar**, counted from when you press
-     play: bar 1 is where the transport starts).
-   - **Order**: position in the NEXT queue for manual tracks.
-   - **Length**: loop length in bars.
-   - **Playback**: `Loop` (until you stop it), `Times` (N repeats after
-     recording) or `Until bar` (stops when that bar starts).
-3. Set up each track's input and monitoring as usual in Live.
-4. Press play. Every play is a new pass of the plan: tracks record into new
-   clip slots, without erasing previous takes. Launches follow Live's
-   **Global Quantization**: press before the bar, as when launching a clip.
+2. Put an Open Looper Track on each track you want to loop.
+3. Set up each track's input and monitoring as usual in Live, and press play.
+
+Launches follow Live's **Global Quantization** (1 bar by default): press
+before the bar, as when launching a clip.
+
+### Free recording (default)
+
+With **Rec until REC again** on, a track records like a classic looper:
+
+- **REC** starts recording on the next bar.
+- **REC** again closes the loop on the next bar, and it starts playing.
+- **PLAY/STOP** while recording keeps what was recorded and stops instead.
+
+### Planned recording
+
+Turn **Rec until REC again** off to record a fixed number of bars, as part of
+a plan for the song:
+
+- **Start**: `Manual` (launched with the master's NEXT button or the track's
+  REC) or `At bar` (launches itself at the bar set in **Bar**, counted from
+  when you press play: bar 1 is where the transport starts).
+- **Order**: position in the NEXT queue. Each press of NEXT records the empty
+  manual track with the lowest order.
+- **Length**: loop length in bars. REC while recording ends the take earlier.
+
+Every play is a new pass of the plan: tracks record into new clip slots,
+without erasing previous takes.
+
+### Playback (both modes)
+
+**Loop** (until you stop it), **Times** (N repeats after recording) or
+**Until bar** (stops when that bar starts).
+
+### Buttons
 
 Every button and setting is a Live parameter: map them to your controller with
 *MIDI Map Mode* (⌘M / Ctrl+M).
 
 | Button | What it does |
 |---|---|
-| NEXT (master) | Records the next empty manual track, by its *Order* |
+| NEXT (master) | Records the next empty planned manual track, by its *Order* |
 | STOP ALL (master) | Stops every track at the next quantization boundary |
 | RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
-| REC (track) | Records a new take (into a new clip slot, non-destructive) |
-| PLAY/STOP (track) | Records if empty, stops if playing, relaunches the last take if stopped |
+| REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
+| PLAY/STOP (track) | Records if empty, stops if recording or playing, relaunches the last take if stopped |
 | MUTE (track) | Mutes or unmutes, quantized (configurable on the master) |
+
+Every command and every action the looper sends to Live is written to the Max
+Console (*Open Looper: …*), which helps to tell what happened when something
+looks wrong.
 
 ## Development
 

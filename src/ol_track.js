@@ -15,14 +15,19 @@ const OUTLET_DISPLAY = 1;
 
 const core = require("ol_core");
 
-/** Settings backed by menus, which send an index instead of a value. */
+/** Settings backed by menus and toggles, which send an index instead of a value. */
 const ENUM_SETTINGS = {
+  recordMode: core.RECORD_MODES,
   startMode: core.START_MODES,
   playbackMode: core.PLAYBACK_MODES,
 };
 
+/** Controls (by varname) of the planned-only settings and their labels: hidden in free mode. */
+const PLANNED_CONTROLS = core.PLANNED_SETTINGS.flatMap((key) => [key, `${key}Label`]);
+
 let trackId = null;
 let trackApi = null;
+let devicePatcher = null;
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
 /** Whether a master has accepted this track's registration. */
@@ -33,6 +38,7 @@ let connected = false;
 // ---------------------------------------------------------------------------
 
 function init() {
+  devicePatcher = this.patcher;
   trackApi = new LiveAPI(onTrackChanged, "this_device canonical_parent");
   trackApi.property = "name";
   trackId = String(trackApi.id);
@@ -41,6 +47,7 @@ function init() {
     const box = this.patcher.getnamed(key);
     if (box) applySetting(key, box.getvalueof());
   }
+  updateLayout();
   register();
 }
 
@@ -61,6 +68,7 @@ function onTrackChanged(args) {
 /** setting <key> <value>: sent by the parameter objects of the device. */
 function setting(key, value) {
   applySetting(key, value);
+  if (key === "recordMode") updateLayout();
   register();
   showPlan();
 }
@@ -137,6 +145,16 @@ function applySetting(key, value) {
   }
   const raw = Array.isArray(value) ? value[0] : value;
   settings[key] = ENUM_SETTINGS[key] ? ENUM_SETTINGS[key][raw] : Math.round(raw);
+}
+
+/** Free recording needs no plan settings, so they are only shown for planned recording. */
+function updateLayout() {
+  if (!devicePatcher) return;
+  const hidden = settings.recordMode === "free";
+  for (const name of PLANNED_CONTROLS) {
+    const box = devicePatcher.getnamed(name);
+    if (box) box.hidden = hidden;
+  }
 }
 
 /** While the transport is stopped, shows what this track will do on play. */
