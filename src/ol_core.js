@@ -658,6 +658,13 @@ class Looper {
  * Short state label for a track display, e.g. "REC 3/8" or "QUEUED bar 5".
  * Times in `snapshot` and `now` are beats relative to bar 1 of the plan.
  */
+/** The playback policy in words, e.g. "Loop", "8 bars", "Until bar 17". */
+function describePlayback(settings) {
+  if (settings.playbackMode === "bars") return `${settings.playbackBars} bars`;
+  if (settings.playbackMode === "untilBar") return `Until bar ${settings.playbackUntilBar}`;
+  return "Loop";
+}
+
 /** What a track will do when the plan starts: shown while the transport is stopped. */
 function describePlan(settings) {
   if (settings.recordMode === "free") return "READY";
@@ -711,5 +718,6 @@ module.exports = {
   roundToGrid,
   normalizeTrackSettings,
   describePlan,
+  describePlayback,
   describeTrack,
 };

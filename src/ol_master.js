@@ -89,6 +89,7 @@ function tick() {
   }
   if (!syncSongSettings()) return;
   runDueEnvelopeClears();
+  for (const entry of liveTracks.values()) if (entry.finishTakePending) finishTake(entry);
   if (!isPlaying()) {
     if (wasPlaying) {
       // Tracks go back to showing their plan; the next play broadcasts every state again.
@@ -174,6 +175,7 @@ function register(trackId, ...pairs) {
       takeSlot: null,
       buttonParameterIds: [],
       envelopeClearsAt: null,
+      finishTakePending: false,
     });
   }
   lastSnapshots.delete(id); // force a state broadcast to the new device
@@ -271,6 +273,8 @@ function execute(action) {
         looper.stop(action.trackId, songTime()); // cancels the queued take
         return;
       }
+      // A previous take still waiting to be finished must not disarm this new recording.
+      entry.finishTakePending = false;
       track.set("arm", 1);
       entry.recordSlot = emptyClipSlot(track);
       // Live applies the global launch quantization; record_length is in beats.
@@ -294,10 +298,12 @@ function execute(action) {
       break;
     }
     case core.ActionType.RECORD_END:
-      if (disarmAfterRecord) track.set("arm", 0);
-      ensureLooping(entry.takeSlot);
-      // Live may finish writing the take's automation after this tick: clear again shortly after.
-      clearButtonAutomation(entry);
+      // Live may close the clip a little after this tick (or a bar later if the close
+      // request was late): disarming before would cut the recording and leave the clip
+      // stopped, so the take is finished once Live reports it is no longer recording.
+      entry.finishTakePending = true;
+      finishTake(entry);
+      // Live may also finish writing the take's automation later: clear again shortly after.
       entry.envelopeClearsAt = ENVELOPE_CLEAR_DELAYS_MS.map((delay) => Date.now() + delay);
       logAction(action, entry.takeSlot);
       break;
@@ -374,6 +380,18 @@ function runDueEnvelopeClears() {
     if (entry.envelopeClearsAt.length === 0) entry.envelopeClearsAt = null;
     clearButtonAutomation(entry);
   }
+}
+
+/** Disarms (if set to), loops and cleans the take once Live has stopped recording it. */
+function finishTake(entry) {
+  if (hasClip(entry.takeSlot)) {
+    const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
+    if (clip.get("is_recording")[0]) return;
+    ensureLooping(entry.takeSlot);
+    clearButtonAutomation(entry);
+  }
+  if (disarmAfterRecord) entry.track.set("arm", 0);
+  entry.finishTakePending = false;
 }
 
 /** Takes always loop, however the recording ended. */

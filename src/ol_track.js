@@ -134,16 +134,15 @@ function state(id, trackState, takeStart, takeLength, nextEventAt) {
   updateLocks();
 }
 
-/** Greys out the playback settings while they cannot change (core.PLAYBACK_LOCKED_STATES). */
+/**
+ * While the playback settings cannot change (core.PLAYBACK_LOCKED_STATES),
+ * their controls are replaced by a read-only summary.
+ */
 function updateLocks() {
-  if (!devicePatcher) return;
   const locked = Boolean(lastState) && core.PLAYBACK_LOCKED_STATES.includes(lastState.state);
   if (locked === playbackLocked) return;
   playbackLocked = locked;
-  for (const key of core.PLAYBACK_SETTINGS) {
-    const box = devicePatcher.getnamed(key);
-    if (box) box.message("active", locked ? 0 : 1);
-  }
+  updateLayout();
 }
 
 function time(now, barLength) {
@@ -166,12 +165,20 @@ function applySetting(key, value) {
 /** Shows only the settings that apply to the current modes (core.CONDITIONAL_SETTINGS). */
 function updateLayout() {
   if (!devicePatcher) return;
-  for (const key of Object.keys(core.CONDITIONAL_SETTINGS)) {
-    const hidden = !core.settingApplies(key, settings);
-    for (const name of [key, `${key}Label`]) {
-      const box = devicePatcher.getnamed(name);
-      if (box) box.hidden = hidden;
-    }
+  const setHidden = (name, hidden) => {
+    const box = devicePatcher.getnamed(name);
+    if (box) box.hidden = hidden;
+  };
+  for (const key of new Set([...Object.keys(core.CONDITIONAL_SETTINGS), ...core.PLAYBACK_SETTINGS])) {
+    const locked = playbackLocked && core.PLAYBACK_SETTINGS.includes(key);
+    const hidden = locked || !core.settingApplies(key, settings);
+    setHidden(key, hidden);
+    setHidden(`${key}Label`, hidden);
+  }
+  const summary = devicePatcher.getnamed("playbackSummary");
+  if (summary) {
+    summary.message("set", core.describePlayback(settings));
+    summary.hidden = !playbackLocked;
   }
 }
 

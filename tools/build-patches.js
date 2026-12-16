@@ -67,6 +67,11 @@ class PatchBuilder {
     return this.add("live.comment", Object.assign({ text, numinlets: 1 }, varname ? { varname } : {}, presented(presentationRect)));
   }
 
+  /** Text the script rewrites ("set ..."); starts hidden. */
+  label(varname, presentationRect) {
+    return this.add("comment", Object.assign({ text: "", varname, numinlets: 1, hidden: 1 }, presented(presentationRect)));
+  }
+
   button(varname, longname, presentationRect) {
     return this.add(
       "live.button",
@@ -298,7 +303,9 @@ function buildTrack() {
   p.comment("Length", [116, 126, 50, 18], "lengthBarsLabel");
   setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [116, 144, 40, 18]), "lengthBars");
 
+  // core.PLAYBACK_SETTINGS: while a take plays the script hides them and shows this summary instead.
   p.comment("Playback", [236, 38, 70, 18]);
+  p.label("playbackSummary", [236, 56, 76, 18]);
   setting(p.menu("playbackMode", "Playback Mode", labelsFor(core.PLAYBACK_MODES, PLAYBACK_MODE_LABELS), 0, [236, 56, 70, 18]), "playbackMode");
   p.comment("Bars", [236, 78, 40, 18], "playbackBarsLabel");
   setting(p.integer("playbackBars", "Playback Bars", 1, 999, d.playbackBars, [236, 96, 40, 18]), "playbackBars");
