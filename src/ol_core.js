@@ -396,16 +396,6 @@ class Looper {
     this.lastNow = now;
   }
 
-  /** Stops every track this plan is sounding, then starts it again from the next bar. */
-  restart(now) {
-    for (const track of this.tracks.values()) {
-      if (track.state !== TrackState.EMPTY && track.state !== TrackState.STOPPED) {
-        this.immediateActions.push({ type: ActionType.STOP, trackId: track.id });
-      }
-    }
-    this.start(now);
-  }
-
   /** Song time of the start of a plan bar. */
   planBarToBeat(bar) {
     return this.origin + barToBeat(bar, this.signature);
@@ -704,9 +694,23 @@ function describeTrack(snapshot, settings, now, barLength) {
   return labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
 }
 
-/** Columns of the master's track overview window, and their width in pixels. */
-const OVERVIEW_COLUMNS = Object.freeze(["Track", "State", "Record", "Playback"]);
-const OVERVIEW_COLUMN_WIDTH = 140;
+/**
+ * The track overview shown on the master device: a header and OVERVIEW_ROWS
+ * rows of OVERVIEW_COLUMNS. Each column has a width in pixels and the number of
+ * characters that fit in it; longer text is cut with "…".
+ */
+const OVERVIEW_COLUMNS = Object.freeze([
+  Object.freeze({ title: "Track", width: 104, characters: 16 }),
+  Object.freeze({ title: "State", width: 108, characters: 17 }),
+  Object.freeze({ title: "Record", width: 92, characters: 14 }),
+  Object.freeze({ title: "Playback", width: 76, characters: 12 }),
+]);
+const OVERVIEW_ROWS = 9;
+
+/** Varname of the comment that shows an overview cell (rows from 0, below the header). */
+function overviewCellName(row, column) {
+  return `overview_${row}_${column}`;
+}
 
 /**
  * One row of the overview, in OVERVIEW_COLUMNS order. With the transport stopped
@@ -716,6 +720,23 @@ const OVERVIEW_COLUMN_WIDTH = 140;
 function overviewRow(settings, snapshot, playing, now, barLength) {
   const state = playing && snapshot ? describeTrack(snapshot, settings, now, barLength) : describePlan(settings);
   return [settings.name, state, describeRecording(settings), describePlayback(settings)];
+}
+
+/**
+ * The cells of the overview: exactly OVERVIEW_ROWS rows (unused ones blank), each
+ * cell cut to its column. When there are more tracks than rows, the last row
+ * says how many are not shown.
+ */
+function overviewCells(rows) {
+  const fit = (row) =>
+    OVERVIEW_COLUMNS.map(({ characters }, column) => {
+      const text = String(row[column] === undefined ? "" : row[column]);
+      return text.length > characters ? `${text.slice(0, characters - 1)}…` : text;
+    });
+  const shown = rows.length > OVERVIEW_ROWS ? rows.slice(0, OVERVIEW_ROWS - 1) : rows.slice();
+  if (rows.length > OVERVIEW_ROWS) shown.push([`+${rows.length - shown.length} more tracks`]);
+  while (shown.length < OVERVIEW_ROWS) shown.push([]);
+  return shown.map(fit);
 }
 
 module.exports = {
@@ -746,6 +767,8 @@ module.exports = {
   describeRecording,
   describeTrack,
   OVERVIEW_COLUMNS,
-  OVERVIEW_COLUMN_WIDTH,
+  OVERVIEW_ROWS,
+  overviewCellName,
   overviewRow,
+  overviewCells,
 };

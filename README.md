@@ -70,9 +70,10 @@ recording (Bar with Start *At bar*), Bars or Until bar with that playback mode.
 
 ### Track overview
 
-**TRACKS** on the master opens a window with every looped track, in Live's
-track order: its state (as on the track device) and its recording and playback
-settings. It is read only for now; settings are changed on each track device.
+The master device lists every looped track, in Live's track order: its state
+(as on the track device) and its recording and playback settings. It shows up
+to 9 tracks; with more, the last row says how many are not shown. It is read
+only for now; settings are changed on each track device.
 
 ### Buttons
 
@@ -81,12 +82,10 @@ Every button and setting is a Live parameter: map them to your controller with
 
 | Button | What it does |
 |---|---|
-| PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
-| STOP ALL (master) | Stops every track at the next quantization boundary |
-| RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
-| TRACKS (master) | Opens the track overview window |
-| REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
-| PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
+| ▶ PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
+| ■ STOP ALL (master) | Stops every track at the next quantization boundary |
+| ● REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
+| ▶/■ PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 
 Being mappable, the buttons and settings are also automatable: with Live's
 *Automation Arm* on, a change made while a track records ends up in the take as

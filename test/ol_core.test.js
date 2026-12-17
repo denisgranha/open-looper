@@ -21,7 +21,9 @@ const {
   describePlayback,
   describeRecording,
   overviewRow,
+  overviewCells,
   OVERVIEW_COLUMNS,
+  OVERVIEW_ROWS,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -299,26 +301,6 @@ test("start restarts the plan so scheduled tracks record again", () => {
   looper.start(0);
   assert.equal(looper.snapshot("gtr").state, TrackState.EMPTY);
   assert.equal(run(looper, 0, 4).length, 1);
-});
-
-test("restart stops sounding tracks and starts the plan from the next bar", () => {
-  const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("gtr", planned({ lengthBars: 1 }));
-  looper.upsertTrack("keys", planned({ startMode: "bar", startBar: 2, lengthBars: 1 }));
-  looper.upsertTrack("idle", planned());
-  looper.start(0);
-  looper.record("gtr", 0);
-  run(looper, 0, 9.5);
-
-  looper.restart(9.5);
-  assert.equal(looper.origin, 12);
-  assert.deepEqual(looper.tick(9.5), [
-    { type: ActionType.STOP, trackId: "gtr" },
-    { type: ActionType.STOP, trackId: "keys" },
-  ]);
-  const record = run(looper, 9.75, 16).find((a) => a.type === ActionType.RECORD);
-  assert.equal(record.trackId, "keys");
-  assert.equal(looper.snapshot("keys").takeStart, 16);
 });
 
 test("plan bars are relative to where the plan started", async (t) => {
@@ -630,6 +612,24 @@ test("overview rows describe each track's state and settings", () => {
   const playing = { state: TrackState.PLAYING, takeStart: 0, takeLength: 8, nextEventAt: null };
   assert.deepEqual(overviewRow(free, playing, true, 5, 4), ["Bass", "PLAY 2/2", "Free", "Loop"]);
   assert.equal(OVERVIEW_COLUMNS.length, overviewRow(free, null, false, 0, 4).length);
+});
+
+test("overview cells fill a fixed grid", () => {
+  const blank = OVERVIEW_COLUMNS.map(() => "");
+  const cells = overviewCells([["Bass", "READY", "Free", "Loop"]]);
+  assert.equal(cells.length, OVERVIEW_ROWS);
+  assert.deepEqual(cells[0], ["Bass", "READY", "Free", "Loop"]);
+  assert.deepEqual(cells[1], blank, "unused rows are blank");
+
+  const long = overviewCells([["A track name far too long for the column"]])[0][0];
+  assert.equal(long.length, OVERVIEW_COLUMNS[0].characters);
+  assert.ok(long.endsWith("…"));
+
+  const many = Array.from({ length: OVERVIEW_ROWS + 3 }, (_, i) => [`T${i}`]);
+  const shown = overviewCells(many);
+  assert.equal(shown.length, OVERVIEW_ROWS);
+  assert.equal(shown[OVERVIEW_ROWS - 2][0], `T${OVERVIEW_ROWS - 2}`);
+  assert.equal(shown[OVERVIEW_ROWS - 1][0], "+4 more tracks");
 });
 
 test("describeRecording", () => {

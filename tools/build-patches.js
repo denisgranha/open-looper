@@ -19,15 +19,16 @@ const OUTPUT_DIR = path.join(__dirname, "..", "devices");
 /** Messages between devices; names without "---" are shared by every device in the set. */
 const TO_MASTER = "ol_to_master";
 const TO_TRACKS = "ol_to_tracks";
-/** "---" makes the name local to each instance of the master device. */
-const TO_OVERVIEW = "---ol_overview";
 const TICK_MS = 20;
 
 const START_MODE_LABELS = { manual: "Manual", bar: "At bar" };
 const PLAYBACK_MODE_LABELS = { loop: "Loop", bars: "Bars", untilBar: "Until bar" };
-/** Size of the track overview window: one column per core.OVERVIEW_COLUMNS. */
-const OVERVIEW_WIDTH = core.OVERVIEW_COLUMN_WIDTH * core.OVERVIEW_COLUMNS.length;
-const OVERVIEW_HEIGHT = 300;
+/** Button symbols (live.text in button mode) and the colour of REC's. */
+const SYMBOLS = { play: "\u25B6", stop: "\u25A0", record: "\u25CF", playStop: "\u25B6/\u25A0" };
+const RECORD_RED = [0.94, 0.27, 0.24, 1];
+/** Height of a Live device, and of each row of the master's track overview. */
+const DEVICE_HEIGHT = 169;
+const OVERVIEW_ROW_HEIGHT = 16;
 const MIDI_RECORD_QUANTIZATION_LABELS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 // ---------------------------------------------------------------------------
@@ -75,22 +76,6 @@ class PatchBuilder {
   /** Text the script rewrites ("set ..."); starts hidden. */
   label(varname, presentationRect) {
     return this.add("comment", Object.assign({ text: "", varname, numinlets: 1, hidden: 1 }, presented(presentationRect)));
-  }
-
-  button(varname, longname, presentationRect) {
-    return this.add(
-      "live.button",
-      Object.assign(
-        {
-          varname,
-          numoutlets: 1,
-          outlettype: [""],
-          parameter_enable: 1,
-          saved_attribute_attributes: parameter(longname, { parameter_type: 2, parameter_enum: ["off", "on"] }),
-        },
-        presented(presentationRect)
-      )
-    );
   }
 
   toggle(varname, longname, initial, presentationRect) {
@@ -157,24 +142,37 @@ class PatchBuilder {
     );
   }
 
-  /** A table (rows and columns of text) filled by the script, e.g. the track overview. */
-  table(presentationRect) {
-    return this.add("jit.cellblock", Object.assign({ numinlets: 1, numoutlets: 4, outlettype: ["", "", "", ""] }, presented(presentationRect)));
+  /** Small text, e.g. a cell of the track overview; with a varname the script can rewrite it ("set ..."). */
+  cell(text, presentationRect, { varname, bold } = {}) {
+    return this.add(
+      "comment",
+      Object.assign({ text, numinlets: 1, fontsize: 10 }, varname ? { varname } : {}, bold ? { fontface: 1 } : {}, presented(presentationRect))
+    );
   }
 
   /**
-   * A [p name] subpatcher whose window [pcontrol] can open, showing the
-   * presentation of `inner` (a PatchBuilder). `windowRect` is [x, y, width,
-   * height]. [pcontrol] needs an inlet to connect to, so one is added.
+   * A command button showing a symbol (live.text in button mode). Like
+   * the other controls it is a Live parameter, so it can be MIDI mapped.
    */
-  subpatcher(name, inner, windowRect) {
-    inner.object("inlet", 0, 1);
-    return this.add("newobj", {
-      text: `p ${name}`,
-      numinlets: 1,
-      numoutlets: 0,
-      patcher: Object.assign(inner.toJSON().patcher, { rect: windowRect }),
-    });
+  symbolButton(varname, longname, symbol, presentationRect, color) {
+    return this.add(
+      "live.text",
+      Object.assign(
+        {
+          varname,
+          text: symbol,
+          texton: symbol,
+          mode: 0,
+          fontsize: 16,
+          numoutlets: 2,
+          outlettype: ["", ""],
+          parameter_enable: 1,
+          saved_attribute_attributes: parameter(longname, { parameter_type: 2, parameter_enum: ["off", "on"] }),
+        },
+        color ? { textcolor: color, activetextcolor: color } : {},
+        presented(presentationRect)
+      )
+    );
   }
 
   connect(source, destination, outlet = 0, inlet = 0) {
@@ -188,10 +186,18 @@ class PatchBuilder {
     this.connect(prepend, script);
   }
 
-  /** Sends a fixed message to the script whenever the button fires. */
+  /**
+   * Sends a fixed message to the script once per press. A button may output a
+   * bang or 1 on press and 0 on release: only the release is dropped.
+   */
   trigger(button, text, script) {
     const message = this.message(text);
-    this.connect(button, message);
+    const bangs = this.object("route bang", 2, 2);
+    const notZero = this.object("sel 0", 2, 2);
+    this.connect(button, bangs);
+    this.connect(bangs, message, 0);
+    this.connect(bangs, notZero, 1);
+    this.connect(notZero, message, 1);
     this.connect(message, script);
   }
 
@@ -244,13 +250,11 @@ function buildMaster() {
   const p = new PatchBuilder();
   p.passThroughAudio();
 
-  const script = p.object("v8 ol_master.js", 1, 3);
+  const script = p.object("v8 ol_master.js", 1, 2);
   const fromTracks = p.object(`receive ${TO_MASTER}`, 0, 1);
   const toTracks = p.object(`send ${TO_TRACKS}`, 1, 0);
-  const toOverview = p.object(`send ${TO_OVERVIEW}`, 1, 0);
   p.connect(fromTracks, script);
   p.connect(script, toTracks, 0);
-  p.connect(script, toOverview, 2);
 
   // Init the script, then start the clock.
   const device = p.object("live.thisdevice", 1, 3);
@@ -267,32 +271,34 @@ function buildMaster() {
   p.connect(metro, tick);
   p.connect(tick, script);
 
-  const status = p.message("Loading...", [8, 8, 400, 22]);
+  // Left: status, global buttons and settings.
+  const status = p.message("Loading...", [8, 8, 224, 22]);
   p.connect(script, status, 1);
 
-  p.comment("PLAY ALL", [8, 38, 60, 18]);
-  p.trigger(p.button("playall", "Play All", [8, 56, 40, 40]), "playall", script);
-  p.comment("STOP ALL", [68, 38, 60, 18]);
-  p.trigger(p.button("stopall", "Stop All", [68, 56, 40, 40]), "stopall", script);
-  p.comment("RESTART", [128, 38, 60, 18]);
-  p.trigger(p.button("restart", "Restart Plan", [128, 56, 40, 40]), "restart", script);
+  p.comment("PLAY ALL", [8, 36, 60, 18]);
+  p.trigger(p.symbolButton("playall", "Play All", SYMBOLS.play, [8, 54, 40, 40]), "playall", script);
+  p.comment("STOP ALL", [68, 36, 60, 18]);
+  p.trigger(p.symbolButton("stopall", "Stop All", SYMBOLS.stop, [68, 54, 40, 40]), "stopall", script);
 
-  // Floating window with every track's state and settings, filled by the script.
-  const overview = new PatchBuilder();
-  const overviewTable = overview.table([0, 0, OVERVIEW_WIDTH, OVERVIEW_HEIGHT]);
-  overview.connect(overview.object(`receive ${TO_OVERVIEW}`, 0, 1), overviewTable);
-  const window = p.object("pcontrol", 1, 1);
-  p.connect(window, p.subpatcher("tracks", overview, [120, 120, OVERVIEW_WIDTH, OVERVIEW_HEIGHT]));
-  p.comment("TRACKS", [188, 38, 60, 18]);
-  p.trigger(p.button("showtracks", "Show Tracks", [188, 56, 40, 40]), "open", window);
+  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [8, 104, 18, 18]), "disarmafterrecord", script);
+  p.comment("Disarm after rec", [28, 103, 120, 18]);
+  p.comment("MIDI rec quantize", [8, 128, 100, 18]);
+  p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [110, 128, 110, 18]), "midiquant", script);
 
-  p.comment("Disarm after rec", [264, 38, 100, 18]);
-  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [264, 56, 18, 18]), "disarmafterrecord", script);
+  // Right: the track overview, a header and core.OVERVIEW_ROWS rows of cells the script fills.
+  const left = 244;
+  let x = left;
+  core.OVERVIEW_COLUMNS.forEach(({ title, width }, column) => {
+    p.cell(title, [x, 8, width, OVERVIEW_ROW_HEIGHT], { bold: true });
+    for (let row = 0; row < core.OVERVIEW_ROWS; row++) {
+      const y = 8 + (row + 1) * OVERVIEW_ROW_HEIGHT;
+      p.cell("", [x, y, width, OVERVIEW_ROW_HEIGHT], { varname: core.overviewCellName(row, column) });
+    }
+    x += width;
+  });
+  if (8 + (core.OVERVIEW_ROWS + 1) * OVERVIEW_ROW_HEIGHT > DEVICE_HEIGHT) throw new Error("The overview does not fit the device");
 
-  p.comment("MIDI rec quantize", [8, 110, 110, 18]);
-  p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [8, 128, 110, 18]), "midiquant", script);
-
-  return p.toJSON(416);
+  return p.toJSON(x + 8);
 }
 
 function buildTrack() {
@@ -315,9 +321,9 @@ function buildTrack() {
 
   p.comment("REC", [8, 38, 50, 18]);
   const { TRACK_BUTTONS } = core;
-  p.trigger(p.button("rec", TRACK_BUTTONS.rec, [8, 56, 40, 40]), "rec", script);
+  p.trigger(p.symbolButton("rec", TRACK_BUTTONS.rec, SYMBOLS.record, [8, 56, 40, 40], RECORD_RED), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.button("playstop", TRACK_BUTTONS.playstop, [64, 56, 40, 40]), "playstop", script);
+  p.trigger(p.symbolButton("playstop", TRACK_BUTTONS.playstop, SYMBOLS.playStop, [64, 56, 56, 40]), "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

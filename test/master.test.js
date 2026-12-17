@@ -75,8 +75,8 @@ function fakeLive(trackNames) {
 
 /** Loads the master script in a sandbox; returns its functions and what it sent. */
 function loadMaster(live) {
-  const sent = { tracks: [], status: [], overview: [] };
-  const outlets = [sent.tracks, sent.status, sent.overview];
+  const sent = { tracks: [], status: [], cells: new Map(), cellUpdates: [] };
+  const outlets = [sent.tracks, sent.status];
   const posts = [];
   const context = vm.createContext({
     LiveAPI: live.LiveAPI,
@@ -90,7 +90,18 @@ function loadMaster(live) {
     Date,
   });
   vm.runInContext(SOURCE, context, { filename: "ol_master.js" });
-  const patcher = { getnamed: () => null };
+  // Overview cells are comments on the device that the script finds by varname.
+  const patcher = {
+    getnamed: (name) =>
+      /^overview_/.test(name)
+        ? {
+            message: (selector, text) => {
+              sent.cells.set(name, text);
+              sent.cellUpdates.push([name, text]);
+            },
+          }
+        : null,
+  };
   context.init.call({ patcher });
   return { master: context, sent, posts };
 }
@@ -101,15 +112,14 @@ function tickAt(master, live, songTime) {
   master.tick();
 }
 
-/** The overview table as rows of cells, rebuilt from the "set" messages. */
-function overviewTable(sent) {
-  const table = [];
-  for (const [selector, column, row, text] of sent.overview) {
-    if (selector !== "set") continue;
-    table[row] = table[row] || [];
-    table[row][column] = text;
+/** The overview's non-blank rows, as shown on the device. */
+function overviewRows(sent) {
+  const rows = [];
+  for (let row = 0; row < core.OVERVIEW_ROWS; row++) {
+    const cells = core.OVERVIEW_COLUMNS.map((_, column) => (sent.cells.get(core.overviewCellName(row, column)) || " ").trim());
+    if (cells.some(Boolean)) rows.push(cells);
   }
-  return table;
+  return rows;
 }
 
 /** Waits for the overview's refresh interval to pass. */
@@ -140,28 +150,23 @@ test("the overview lists every track in Live's order with its settings", async (
   master.register(live.tracks[0].id, "name", "Bass", "playbackMode", "bars");
 
   master.tick();
-  assert.deepEqual(overviewTable(sent), [
-    core.OVERVIEW_COLUMNS.slice(),
+  assert.deepEqual(overviewRows(sent), [
     ["Bass", "READY", "Free", "8 bars"],
     ["Keys", "WAIT bar 5", "Bar 5, 4 bars", "Loop"],
   ]);
-  assert.ok(sent.overview.some(([selector, value]) => selector === "rows" && value === 3));
 
-  // While playing, the state column follows the plan; only changed cells are sent again.
-  sent.overview.length = 0;
+  // While playing, the state column follows the plan; only changed cells are set again.
+  sent.cellUpdates.length = 0;
   live.song.properties.is_playing = 1;
   tickAt(master, live, 0);
   master.rec(live.tracks[0].id);
   await afterOverviewInterval();
   tickAt(master, live, 0.25);
-  assert.deepEqual(
-    sent.overview.filter(([selector]) => selector === "set"),
-    [["set", 1, 1, "QUEUED bar 2"]]
-  );
+  assert.deepEqual(sent.cellUpdates, [[core.overviewCellName(0, 1), "QUEUED bar 2"]]);
 
-  // A removed track shrinks the table.
+  // A removed track leaves its row blank.
   master.unregister(live.tracks[1].id);
   await afterOverviewInterval();
-  tickAt(master, live, 0.25);
-  assert.ok(sent.overview.some(([selector, value]) => selector === "rows" && value === 2));
+  tickAt(master, live, 0.5);
+  assert.deepEqual(overviewRows(sent), [["Bass", "QUEUED bar 2", "Free", "8 bars"]]);
 });

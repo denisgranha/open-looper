@@ -12,8 +12,8 @@
 | Latencia / monitorización | Las gestiona Live. |
 | Persistencia | Los clips quedan en el set de Live. Cada toma va a un clip slot vacío nuevo (si no hay, se crea una escena), así que regrabar no destruye nada. |
 | Reproducción | Configurable por pista: `loop` (por defecto), `bars` (suena N compases y para) o `untilBar` (para al empezar el compás X). |
-| Control | Botones globales (PLAY ALL, STOP ALL, RESTART) más REC y PLAY/STOP por pista. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
-| Vista general | El maestro abre una ventana (`[pcontrol]` → `[p tracks]`) con un `[jit.cellblock]` de solo lectura: una fila por pista con su estado y sus ajustes. El script solo envía las celdas que cambian. |
+| Control | Botones globales (PLAY ALL, STOP ALL) más REC y PLAY/STOP por pista. Son `live.text` en modo botón con un símbolo (▶, ■, ●); un `[route bang]` + `[sel 0]` descarta la suelta para que cada pulsación mande un solo comando. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
+| Vista general | El propio device maestro muestra una tabla de solo lectura (comentarios con `varname`, que el script reescribe con `set`): una fila por pista con su estado y sus ajustes, hasta 9 pistas por la altura fija de un device. Solo se reescriben las celdas que cambian. |
 
 ## Cómo funciona el reloj
 
@@ -26,8 +26,7 @@ Live no permite cambios disparados desde una notificación.
 
 Cada vez que arranca el transporte empieza una pasada nueva del plan
 (`looper.start`): el compás 1 del plan es la línea de compás donde arrancó, y
-las pistas "At bar" cuentan desde ahí. RESTART hace lo mismo a mitad de
-canción, empezando en el siguiente compás.
+las pistas "At bar" cuentan desde ahí.
 
 Si el transporte se mueve mientras suena (un salto atrás o adelante), todo lo
 pendiente se desplaza con él, porque los clips de Session siguen sonando. Para
@@ -68,7 +67,7 @@ de esa pista.
       fija. Hay reportes de que algunas versiones exigen también
       `launch_quantization`. Si falla, el cambio está en `execute()` de
       `src/ol_master.js`.
-- [ ] Los `live.button` disparan una sola vez por pulsación (también al
+- [ ] Los botones disparan una sola vez por pulsación (también al
       mapearlos a una nota MIDI).
 - [ ] `this.patcher.getnamed(...).getvalueof()` devuelve los valores guardados
       al cargar el set.

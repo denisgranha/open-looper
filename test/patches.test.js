@@ -5,7 +5,7 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
-const { CONDITIONAL_SETTINGS, TRACK_BUTTONS } = require("../src/ol_core.js");
+const { CONDITIONAL_SETTINGS, TRACK_BUTTONS, OVERVIEW_COLUMNS, OVERVIEW_ROWS, overviewCellName } = require("../src/ol_core.js");
 
 /** The device's patcher and every subpatcher in it. */
 function patchers(patcher) {
@@ -34,11 +34,10 @@ for (const [fileName, build] of Object.entries(DEVICES)) {
       "message",
       "comment",
       "live.comment",
-      "live.button",
+      "live.text",
       "live.toggle",
       "live.menu",
       "live.numbox",
-      "jit.cellblock",
     ]);
     for (const { boxes } of patchers(build().patcher)) {
       for (const { box } of boxes) {
@@ -79,14 +78,22 @@ test("the track buttons carry the parameter names the scripts look up", () => {
   }
 });
 
-test("the master's TRACKS button opens a window with the overview table", () => {
-  const boxes = DEVICES["OpenLooperMaster.maxpat"]().patcher.boxes.map(({ box }) => box);
-  const window = boxes.find((box) => box.text === "p tracks");
-  assert.ok(window, "missing the tracks subpatcher");
-  const inner = window.patcher.boxes.map(({ box }) => box);
-  assert.ok(inner.some((box) => box.maxclass === "jit.cellblock" && box.presentation === 1));
-  const send = boxes.find((box) => /^send .*ol_overview$/.test(box.text));
-  assert.ok(inner.some((box) => box.text === send.text.replace("send", "receive")), "the table listens to the master script");
-  assert.ok(boxes.some((box) => box.varname === "showtracks"));
-  assert.ok(!boxes.some((box) => box.varname === "next"), "NEXT was removed");
+test("the master shows a cell for every row and column of the track overview", () => {
+  const varnames = new Set(DEVICES["OpenLooperMaster.maxpat"]().patcher.boxes.map(({ box }) => box.varname));
+  for (let row = 0; row < OVERVIEW_ROWS; row++) {
+    OVERVIEW_COLUMNS.forEach((_, column) => assert.ok(varnames.has(overviewCellName(row, column)), `missing cell ${row},${column}`));
+  }
+  assert.ok(!varnames.has("restart") && !varnames.has("next"), "RESTART and NEXT were removed");
+});
+
+test("every command button sends its command once per press", () => {
+  for (const build of Object.values(DEVICES)) {
+    const { boxes, lines } = build().patcher;
+    const byId = new Map(boxes.map(({ box }) => [box.id, box]));
+    const from = (id) => lines.filter(({ patchline }) => patchline.source[0] === id).map(({ patchline }) => byId.get(patchline.destination[0]));
+    for (const button of boxes.map(({ box }) => box).filter((box) => box.maxclass === "live.text")) {
+      const [filter] = from(button.id);
+      assert.equal(filter.text, "route bang", `${button.varname} must drop the release`);
+    }
+  }
 });
