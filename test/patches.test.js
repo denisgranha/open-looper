@@ -119,9 +119,7 @@ test("every command button has its icon underneath, all icons about the same hei
     });
     // A filled square is drawn slightly smaller on purpose, so it does not look bigger than the rest.
     assert.ok(Math.max(...heights) - Math.min(...heights) <= 2, `icon heights differ: ${[...heights].join(", ")}`);
-    for (const button of boxes.filter((box) => box.maxclass === "live.text")) {
-      assert.notDeepEqual(button.activebgoncolor, [0, 0, 0, 0], `${button.varname} must light up while pressed`);
-    }
+
   }
 });
 
@@ -131,4 +129,20 @@ test("PLAY/STOP has a play and a stop icon the track script switches, play first
   const stop = boxes.filter((box) => box.varname === "playStopIconStop");
   assert.ok(play.length > 0 && stop.length > 0);
   assert.ok(play.every((box) => !box.hidden) && stop.every((box) => box.hidden === 1));
+});
+
+test("every press flashes the icon's own shapes, then restores their colour", () => {
+  for (const build of Object.values(DEVICES)) {
+    const { boxes, lines } = build().patcher;
+    const byId = new Map(boxes.map(({ box }) => [box.id, box]));
+    const into = (id) => lines.filter(({ patchline }) => patchline.destination[0] === id).map(({ patchline }) => byId.get(patchline.source[0]));
+    for (const shape of boxes.map(({ box }) => box).filter((box) => box.maxclass === "panel")) {
+      const colours = into(shape.id).map((message) => message.text);
+      assert.equal(colours.length, 2, `${shape.id} needs a flash and a restore message`);
+      assert.ok(colours.includes(`bgfillcolor ${shape.bgfillcolor.join(" ")}`), `${shape.id} is not restored to its colour`);
+    }
+    for (const button of boxes.map(({ box }) => box).filter((box) => box.maxclass === "live.text")) {
+      assert.deepEqual(button.activebgoncolor, [0, 0, 0, 0], `${button.varname} must not draw its own highlight`);
+    }
+  }
 });

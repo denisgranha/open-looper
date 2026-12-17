@@ -30,10 +30,9 @@ const RED = [0.94, 0.27, 0.24, 1];
 const GREEN = [0.36, 0.8, 0.4, 1];
 const LIGHT = [0.85, 0.85, 0.85, 1];
 /**
- * Icons of the command buttons: shapes drawn one over another in the same
- * ICON_SIZE box, so every icon has the same size. `inset` shrinks a shape (a
- * filled square looks bigger than a circle of the same size); `outline` draws
- * only its border, that many pixels wide.
+ * Icons of the command buttons: shapes drawn in an ICON_SIZE box, so every
+ * icon has the same size. `inset` shrinks a shape (a filled square looks
+ * bigger than a circle of the same size).
  */
 const ICON_SIZE = 16;
 const ICONS = {
@@ -43,8 +42,9 @@ const ICONS = {
 };
 /** PLAY/STOP shows play, or stop while pressing it would stop the track (see ol_track.js). */
 const PLAY_STOP_ICONS = { playStopIconPlay: "play", playStopIconStop: "stop" };
-/** Shown over a button while it is held down, as feedback that it was pressed. */
-const PRESSED = [1, 1, 1, 0.22];
+/** On every press the icon flashes in a lighter colour for this long, as feedback. */
+const FLASH_MS = 150;
+const FLASH_LIGHTEN = 0.55;
 const CLEAR = [0, 0, 0, 0];
 /** Height of a Live device, and of each row of the master's track overview. */
 const DEVICE_HEIGHT = 169;
@@ -171,12 +171,10 @@ class PatchBuilder {
   }
 
   /**
-   * A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`
-   * or, with `outline` (a width in pixels), only its border in that colour.
+   * A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`.
    * With a varname the script can hide it.
    */
-  shape(kind, presentationRect, color, { outline = 0, varname, hidden } = {}) {
-    const fill = outline ? CLEAR : color;
+  shape(kind, presentationRect, color, { varname, hidden } = {}) {
     return this.add(
       "panel",
       Object.assign(
@@ -184,13 +182,12 @@ class PatchBuilder {
           numinlets: 1,
           shape: PANEL_SHAPES[kind],
           rounded: 0,
-          border: outline,
-          bordercolor: outline ? color : CLEAR,
+          border: 0,
           shadow: 0,
           ignoreclick: 1,
-          bgfillcolor: fill,
+          bgfillcolor: color,
           bgfillcolor_type: "color",
-          bgfillcolor_color: fill,
+          bgfillcolor_color: color,
         },
         varname ? { varname } : {},
         hidden ? { hidden: 1 } : {},
@@ -202,26 +199,28 @@ class PatchBuilder {
   }
 
   /**
-   * A command button drawn as an icon (see ICONS). The icon is made of flat
-   * shapes; on top of it, a transparent live.text in button mode takes the
-   * clicks and lights up while held. Like the other controls it is a Live
-   * parameter, so it can be MIDI mapped.
+   * A command button drawn as an icon (see ICONS) that sends `command` to the
+   * script on every press. The icon is made of flat shapes; on top of it, a
+   * fully transparent live.text in button mode takes the clicks. Each press
+   * (clicked or MIDI mapped) flashes the icon itself in a lighter colour. Like
+   * the other controls it is a Live parameter, so it can be MIDI mapped.
    *
    * `icon` is an ICONS name or, for a button whose icon changes, a map of
    * varname -> ICONS name: the script shows one of them, the first at load.
    */
-  iconButton(varname, longname, icon, presentationRect) {
+  iconButton(varname, longname, icon, presentationRect, command, script) {
     const [x, y, width, height] = presentationRect;
     const left = x + (width - ICON_SIZE) / 2;
     const top = y + (height - ICON_SIZE) / 2;
     const variants = typeof icon === "string" ? [[undefined, icon]] : Object.entries(icon);
+    const shapes = [];
     variants.forEach(([shapeVarname, name], index) => {
-      for (const { shape, color, inset = 0, outline = 0 } of ICONS[name]) {
+      for (const { shape, color, inset = 0 } of ICONS[name]) {
         const rect = [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset];
-        this.shape(shape, rect, color, { outline, varname: shapeVarname, hidden: index > 0 });
+        shapes.push({ id: this.shape(shape, rect, color, { varname: shapeVarname, hidden: index > 0 }), color });
       }
     });
-    return this.add(
+    const button = this.add(
       "live.text",
       Object.assign(
         {
@@ -229,12 +228,11 @@ class PatchBuilder {
           text: "",
           texton: "",
           mode: 0,
-          rounded: 6,
-          // "on" is the held-down state; the "active" colours apply while the device is on.
+          // Fully transparent in every state: the feedback is the icon's flash.
           bgcolor: CLEAR,
           activebgcolor: CLEAR,
-          bgoncolor: PRESSED,
-          activebgoncolor: PRESSED,
+          bgoncolor: CLEAR,
+          activebgoncolor: CLEAR,
           bordercolor: CLEAR,
           focusbordercolor: CLEAR,
           numoutlets: 2,
@@ -245,6 +243,23 @@ class PatchBuilder {
         presented(presentationRect)
       )
     );
+    const press = this.trigger(button, command, script);
+
+    // Flash: lighter colour now, the icon's own colour FLASH_MS later.
+    const flash = this.object("t b b", 1, 2);
+    const restore = this.object(`delay ${FLASH_MS}`, 2, 1);
+    this.connect(press, flash);
+    this.connect(flash, restore, 0);
+    for (const { id, color } of shapes) {
+      const lighter = color.slice(0, 3).map((value) => round(value + (1 - value) * FLASH_LIGHTEN)).concat(color[3]);
+      const on = this.message(`bgfillcolor ${lighter.join(" ")}`);
+      const off = this.message(`bgfillcolor ${color.join(" ")}`);
+      this.connect(flash, on, 1);
+      this.connect(restore, off);
+      this.connect(on, id);
+      this.connect(off, id);
+    }
+    return button;
   }
 
   connect(source, destination, outlet = 0, inlet = 0) {
@@ -271,6 +286,7 @@ class PatchBuilder {
     this.connect(bangs, notZero, 1);
     this.connect(notZero, message, 1);
     this.connect(message, script);
+    return message;
   }
 
   /** Stereo pass-through, so the device can sit on any audio chain. */
@@ -297,6 +313,11 @@ class PatchBuilder {
       ),
     };
   }
+}
+
+/** Colour components with 3 decimals, so the generated patch stays readable. */
+function round(value) {
+  return Math.round(value * 1000) / 1000;
 }
 
 function presented(rect) {
@@ -348,9 +369,9 @@ function buildMaster() {
   p.connect(script, status, 1);
 
   p.comment("PLAY ALL", [8, 36, 60, 18]);
-  p.trigger(p.iconButton("playall", "Play All", "play", [8, 54, 40, 40]), "playall", script);
+  p.iconButton("playall", "Play All", "play", [8, 54, 40, 40], "playall", script);
   p.comment("STOP ALL", [68, 36, 60, 18]);
-  p.trigger(p.iconButton("stopall", "Stop All", "stop", [68, 54, 40, 40]), "stopall", script);
+  p.iconButton("stopall", "Stop All", "stop", [68, 54, 40, 40], "stopall", script);
 
   p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [8, 104, 18, 18]), "disarmafterrecord", script);
   p.comment("Disarm after rec", [28, 103, 120, 18]);
@@ -393,9 +414,9 @@ function buildTrack() {
 
   p.comment("REC", [8, 38, 50, 18]);
   const { TRACK_BUTTONS } = core;
-  p.trigger(p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40]), "rec", script);
+  p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40], "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, PLAY_STOP_ICONS, [64, 56, 40, 40]), "playstop", script);
+  p.iconButton("playstop", TRACK_BUTTONS.playstop, PLAY_STOP_ICONS, [64, 56, 40, 40], "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

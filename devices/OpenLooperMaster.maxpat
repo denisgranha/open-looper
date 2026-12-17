@@ -279,12 +279,6 @@
 					"shape": 2,
 					"rounded": 0,
 					"border": 0,
-					"bordercolor": [
-						0,
-						0,
-						0,
-						0
-					],
 					"shadow": 0,
 					"ignoreclick": 1,
 					"bgfillcolor": [
@@ -327,7 +321,6 @@
 					"text": "",
 					"texton": "",
 					"mode": 0,
-					"rounded": 6,
 					"bgcolor": [
 						0,
 						0,
@@ -341,16 +334,16 @@
 						0
 					],
 					"bgoncolor": [
-						1,
-						1,
-						1,
-						0.22
+						0,
+						0,
+						0,
+						0
 					],
 					"activebgoncolor": [
-						1,
-						1,
-						1,
-						0.22
+						0,
+						0,
+						0,
+						0
 					],
 					"bordercolor": [
 						0,
@@ -448,12 +441,85 @@
 			{
 				"box": {
 					"id": "obj-19",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						20,
+						260,
+						220,
+						22
+					],
+					"text": "t b b",
+					"outlettype": [
+						"",
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-20",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						260,
+						220,
+						22
+					],
+					"text": "delay 150",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-21",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						540,
+						260,
+						220,
+						22
+					],
+					"text": "bgfillcolor 0.712 0.91 0.73 1",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-22",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						300,
+						220,
+						22
+					],
+					"text": "bgfillcolor 0.36 0.8 0.4 1",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-23",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
-						20,
-						260,
+						280,
+						300,
 						220,
 						22
 					],
@@ -469,25 +535,19 @@
 			},
 			{
 				"box": {
-					"id": "obj-20",
+					"id": "obj-24",
 					"maxclass": "panel",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
-						280,
-						260,
+						540,
+						300,
 						220,
 						22
 					],
 					"shape": 0,
 					"rounded": 0,
 					"border": 0,
-					"bordercolor": [
-						0,
-						0,
-						0,
-						0
-					],
 					"shadow": 0,
 					"ignoreclick": 1,
 					"bgfillcolor": [
@@ -514,13 +574,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-21",
+					"id": "obj-25",
 					"maxclass": "live.text",
 					"numinlets": 1,
 					"numoutlets": 2,
 					"patching_rect": [
-						540,
-						260,
+						20,
+						340,
 						220,
 						22
 					],
@@ -528,7 +588,6 @@
 					"text": "",
 					"texton": "",
 					"mode": 0,
-					"rounded": 6,
 					"bgcolor": [
 						0,
 						0,
@@ -542,16 +601,16 @@
 						0
 					],
 					"bgoncolor": [
-						1,
-						1,
-						1,
-						0.22
+						0,
+						0,
+						0,
+						0
 					],
 					"activebgoncolor": [
-						1,
-						1,
-						1,
-						0.22
+						0,
+						0,
+						0,
+						0
 					],
 					"bordercolor": [
 						0,
@@ -592,13 +651,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-22",
+					"id": "obj-26",
 					"maxclass": "message",
 					"numinlets": 2,
 					"numoutlets": 1,
 					"patching_rect": [
-						20,
-						300,
+						280,
+						340,
 						220,
 						22
 					],
@@ -610,13 +669,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-23",
+					"id": "obj-27",
 					"maxclass": "newobj",
 					"numinlets": 2,
 					"numoutlets": 2,
 					"patching_rect": [
-						280,
-						300,
+						540,
+						340,
 						220,
 						22
 					],
@@ -629,13 +688,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-24",
+					"id": "obj-28",
 					"maxclass": "newobj",
 					"numinlets": 2,
 					"numoutlets": 2,
 					"patching_rect": [
-						540,
-						300,
+						20,
+						380,
 						220,
 						22
 					],
@@ -648,13 +707,86 @@
 			},
 			{
 				"box": {
-					"id": "obj-25",
+					"id": "obj-29",
+					"maxclass": "newobj",
+					"numinlets": 1,
+					"numoutlets": 2,
+					"patching_rect": [
+						280,
+						380,
+						220,
+						22
+					],
+					"text": "t b b",
+					"outlettype": [
+						"",
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-30",
+					"maxclass": "newobj",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						540,
+						380,
+						220,
+						22
+					],
+					"text": "delay 150",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-31",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						20,
+						420,
+						220,
+						22
+					],
+					"text": "bgfillcolor 0.933 0.933 0.933 1",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-32",
+					"maxclass": "message",
+					"numinlets": 2,
+					"numoutlets": 1,
+					"patching_rect": [
+						280,
+						420,
+						220,
+						22
+					],
+					"text": "bgfillcolor 0.85 0.85 0.85 1",
+					"outlettype": [
+						""
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-33",
 					"maxclass": "live.toggle",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
-						20,
-						340,
+						540,
+						420,
 						220,
 						22
 					],
@@ -689,13 +821,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-26",
+					"id": "obj-34",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
-						280,
-						340,
+						20,
+						460,
 						220,
 						22
 					],
@@ -707,13 +839,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-27",
+					"id": "obj-35",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
-						540,
-						340,
+						280,
+						460,
 						220,
 						22
 					],
@@ -729,13 +861,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-28",
+					"id": "obj-36",
 					"maxclass": "live.comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
-						20,
-						380,
+						540,
+						460,
 						220,
 						22
 					],
@@ -751,13 +883,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-29",
+					"id": "obj-37",
 					"maxclass": "live.menu",
 					"numinlets": 1,
 					"numoutlets": 3,
 					"patching_rect": [
-						280,
-						380,
+						20,
+						500,
 						220,
 						22
 					],
@@ -801,211 +933,19 @@
 			},
 			{
 				"box": {
-					"id": "obj-30",
+					"id": "obj-38",
 					"maxclass": "newobj",
 					"numinlets": 1,
 					"numoutlets": 1,
 					"patching_rect": [
-						540,
-						380,
+						280,
+						500,
 						220,
 						22
 					],
 					"text": "prepend midiquant",
 					"outlettype": [
 						""
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-31",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						20,
-						420,
-						220,
-						22
-					],
-					"text": "Track",
-					"fontsize": 10,
-					"fontface": 1,
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						8,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-32",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						280,
-						420,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_0_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						24,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-33",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						540,
-						420,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_1_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						40,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-34",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						20,
-						460,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_2_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						56,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-35",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						280,
-						460,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_3_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						72,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-36",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						540,
-						460,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_4_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						88,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-37",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						20,
-						500,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_5_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						104,
-						104,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-38",
-					"maxclass": "comment",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						280,
-						500,
-						220,
-						22
-					],
-					"text": "",
-					"fontsize": 10,
-					"varname": "overview_6_0",
-					"presentation": 1,
-					"presentation_rect": [
-						244,
-						120,
-						104,
-						16
 					]
 				}
 			},
@@ -1021,13 +961,13 @@
 						220,
 						22
 					],
-					"text": "",
+					"text": "Track",
 					"fontsize": 10,
-					"varname": "overview_7_0",
+					"fontface": 1,
 					"presentation": 1,
 					"presentation_rect": [
 						244,
-						136,
+						8,
 						104,
 						16
 					]
@@ -1047,11 +987,11 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_8_0",
+					"varname": "overview_0_0",
 					"presentation": 1,
 					"presentation_rect": [
 						244,
-						152,
+						24,
 						104,
 						16
 					]
@@ -1069,14 +1009,14 @@
 						220,
 						22
 					],
-					"text": "State",
+					"text": "",
 					"fontsize": 10,
-					"fontface": 1,
+					"varname": "overview_1_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						8,
-						108,
+						244,
+						40,
+						104,
 						16
 					]
 				}
@@ -1095,12 +1035,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_0_1",
+					"varname": "overview_2_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						24,
-						108,
+						244,
+						56,
+						104,
 						16
 					]
 				}
@@ -1119,12 +1059,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_1_1",
+					"varname": "overview_3_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						40,
-						108,
+						244,
+						72,
+						104,
 						16
 					]
 				}
@@ -1143,12 +1083,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_2_1",
+					"varname": "overview_4_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						56,
-						108,
+						244,
+						88,
+						104,
 						16
 					]
 				}
@@ -1167,12 +1107,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_3_1",
+					"varname": "overview_5_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						72,
-						108,
+						244,
+						104,
+						104,
 						16
 					]
 				}
@@ -1191,12 +1131,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_4_1",
+					"varname": "overview_6_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						88,
-						108,
+						244,
+						120,
+						104,
 						16
 					]
 				}
@@ -1215,12 +1155,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_5_1",
+					"varname": "overview_7_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
+						244,
+						136,
 						104,
-						108,
 						16
 					]
 				}
@@ -1239,12 +1179,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_6_1",
+					"varname": "overview_8_0",
 					"presentation": 1,
 					"presentation_rect": [
-						348,
-						120,
-						108,
+						244,
+						152,
+						104,
 						16
 					]
 				}
@@ -1261,13 +1201,13 @@
 						220,
 						22
 					],
-					"text": "",
+					"text": "State",
 					"fontsize": 10,
-					"varname": "overview_7_1",
+					"fontface": 1,
 					"presentation": 1,
 					"presentation_rect": [
 						348,
-						136,
+						8,
 						108,
 						16
 					]
@@ -1287,11 +1227,11 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_8_1",
+					"varname": "overview_0_1",
 					"presentation": 1,
 					"presentation_rect": [
 						348,
-						152,
+						24,
 						108,
 						16
 					]
@@ -1309,14 +1249,14 @@
 						220,
 						22
 					],
-					"text": "Record",
+					"text": "",
 					"fontsize": 10,
-					"fontface": 1,
+					"varname": "overview_1_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						8,
-						92,
+						348,
+						40,
+						108,
 						16
 					]
 				}
@@ -1335,12 +1275,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_0_2",
+					"varname": "overview_2_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						24,
-						92,
+						348,
+						56,
+						108,
 						16
 					]
 				}
@@ -1359,12 +1299,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_1_2",
+					"varname": "overview_3_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						40,
-						92,
+						348,
+						72,
+						108,
 						16
 					]
 				}
@@ -1383,12 +1323,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_2_2",
+					"varname": "overview_4_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						56,
-						92,
+						348,
+						88,
+						108,
 						16
 					]
 				}
@@ -1407,12 +1347,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_3_2",
+					"varname": "overview_5_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						72,
-						92,
+						348,
+						104,
+						108,
 						16
 					]
 				}
@@ -1431,12 +1371,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_4_2",
+					"varname": "overview_6_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						88,
-						92,
+						348,
+						120,
+						108,
 						16
 					]
 				}
@@ -1455,12 +1395,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_5_2",
+					"varname": "overview_7_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						104,
-						92,
+						348,
+						136,
+						108,
 						16
 					]
 				}
@@ -1479,12 +1419,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_6_2",
+					"varname": "overview_8_1",
 					"presentation": 1,
 					"presentation_rect": [
-						456,
-						120,
-						92,
+						348,
+						152,
+						108,
 						16
 					]
 				}
@@ -1501,13 +1441,13 @@
 						220,
 						22
 					],
-					"text": "",
+					"text": "Record",
 					"fontsize": 10,
-					"varname": "overview_7_2",
+					"fontface": 1,
 					"presentation": 1,
 					"presentation_rect": [
 						456,
-						136,
+						8,
 						92,
 						16
 					]
@@ -1527,11 +1467,11 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_8_2",
+					"varname": "overview_0_2",
 					"presentation": 1,
 					"presentation_rect": [
 						456,
-						152,
+						24,
 						92,
 						16
 					]
@@ -1549,14 +1489,14 @@
 						220,
 						22
 					],
-					"text": "Playback",
+					"text": "",
 					"fontsize": 10,
-					"fontface": 1,
+					"varname": "overview_1_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						8,
-						76,
+						456,
+						40,
+						92,
 						16
 					]
 				}
@@ -1575,12 +1515,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_0_3",
+					"varname": "overview_2_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						24,
-						76,
+						456,
+						56,
+						92,
 						16
 					]
 				}
@@ -1599,12 +1539,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_1_3",
+					"varname": "overview_3_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						40,
-						76,
+						456,
+						72,
+						92,
 						16
 					]
 				}
@@ -1623,12 +1563,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_2_3",
+					"varname": "overview_4_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						56,
-						76,
+						456,
+						88,
+						92,
 						16
 					]
 				}
@@ -1647,12 +1587,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_3_3",
+					"varname": "overview_5_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						72,
-						76,
+						456,
+						104,
+						92,
 						16
 					]
 				}
@@ -1671,12 +1611,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_4_3",
+					"varname": "overview_6_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						88,
-						76,
+						456,
+						120,
+						92,
 						16
 					]
 				}
@@ -1695,12 +1635,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_5_3",
+					"varname": "overview_7_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						104,
-						76,
+						456,
+						136,
+						92,
 						16
 					]
 				}
@@ -1719,12 +1659,12 @@
 					],
 					"text": "",
 					"fontsize": 10,
-					"varname": "overview_6_3",
+					"varname": "overview_8_2",
 					"presentation": 1,
 					"presentation_rect": [
-						548,
-						120,
-						76,
+						456,
+						152,
+						92,
 						16
 					]
 				}
@@ -1738,6 +1678,198 @@
 					"patching_rect": [
 						540,
 						900,
+						220,
+						22
+					],
+					"text": "Playback",
+					"fontsize": 10,
+					"fontface": 1,
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						8,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-70",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						20,
+						940,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_0_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						24,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-71",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						940,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_1_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						40,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-72",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						940,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_2_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						56,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-73",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						20,
+						980,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_3_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						72,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-74",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						980,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_4_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						88,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-75",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						540,
+						980,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_5_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						104,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-76",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						20,
+						1020,
+						220,
+						22
+					],
+					"text": "",
+					"fontsize": 10,
+					"varname": "overview_6_3",
+					"presentation": 1,
+					"presentation_rect": [
+						548,
+						120,
+						76,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-77",
+					"maxclass": "comment",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						1020,
 						220,
 						22
 					],
@@ -1755,13 +1887,13 @@
 			},
 			{
 				"box": {
-					"id": "obj-70",
+					"id": "obj-78",
 					"maxclass": "comment",
 					"numinlets": 1,
 					"numoutlets": 0,
 					"patching_rect": [
-						20,
-						940,
+						540,
+						1020,
 						220,
 						22
 					],
@@ -1986,47 +2118,59 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-16",
+						0
+					],
+					"destination": [
+						"obj-19",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-19",
+						0
+					],
+					"destination": [
+						"obj-20",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-19",
+						1
+					],
+					"destination": [
+						"obj-21",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-20",
+						0
+					],
+					"destination": [
+						"obj-22",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-21",
 						0
 					],
 					"destination": [
-						"obj-23",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-23",
-						0
-					],
-					"destination": [
-						"obj-22",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-23",
-						1
-					],
-					"destination": [
-						"obj-24",
-						0
-					]
-				}
-			},
-			{
-				"patchline": {
-					"source": [
-						"obj-24",
-						1
-					],
-					"destination": [
-						"obj-22",
+						"obj-14",
 						0
 					]
 				}
@@ -2038,7 +2182,7 @@
 						0
 					],
 					"destination": [
-						"obj-3",
+						"obj-14",
 						0
 					]
 				}
@@ -2050,6 +2194,42 @@
 						0
 					],
 					"destination": [
+						"obj-27",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-27",
+						0
+					],
+					"destination": [
+						"obj-26",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-27",
+						1
+					],
+					"destination": [
+						"obj-28",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-28",
+						1
+					],
+					"destination": [
 						"obj-26",
 						0
 					]
@@ -2063,6 +2243,18 @@
 					],
 					"destination": [
 						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-26",
+						0
+					],
+					"destination": [
+						"obj-29",
 						0
 					]
 				}
@@ -2082,7 +2274,91 @@
 			{
 				"patchline": {
 					"source": [
+						"obj-29",
+						1
+					],
+					"destination": [
+						"obj-31",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
 						"obj-30",
+						0
+					],
+					"destination": [
+						"obj-32",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-31",
+						0
+					],
+					"destination": [
+						"obj-24",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-32",
+						0
+					],
+					"destination": [
+						"obj-24",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-33",
+						0
+					],
+					"destination": [
+						"obj-34",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-34",
+						0
+					],
+					"destination": [
+						"obj-3",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-37",
+						0
+					],
+					"destination": [
+						"obj-38",
+						0
+					]
+				}
+			},
+			{
+				"patchline": {
+					"source": [
+						"obj-38",
 						0
 					],
 					"destination": [
