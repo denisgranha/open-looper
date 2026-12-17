@@ -14,6 +14,7 @@ Pending work and open decisions. Design background lives in
 ## Still to test in Live
 
 - [ ] MIDI mapping of REC, PLAY/STOP and the master buttons: each press fires once.
+- [ ] TRACKS opens the overview window, and it shows every track with its state and settings.
 - [ ] Automation of track settings (Playback, Bars, Until bar…) is cleared from a take after recording.
 - [ ] Launching or stopping a clip from the Session view is followed by the looper.
 - [ ] Changing **Bar** while a planned track waits for its bar takes effect.
@@ -21,20 +22,20 @@ Pending work and open decisions. Design background lives in
 
 ## Master window
 
-A single floating window in the master device, with one row per track.
+TRACKS opens a read-only overview: one row per track with its state and
+settings. Next steps:
 
-1. **Phase 1:** read-only overview of every track (state, take, playback) with
-   REC and PLAY/STOP per row.
-2. **Phase 2:** edit each track's settings from the window. Track devices stay
-   the source of truth; the window sends changes to them.
+1. REC and PLAY/STOP per row.
+2. Edit each track's settings from the window. Track devices stay the source of
+   truth; the window sends changes to them.
 
 Pressing the per-track buttons from the master instead of the track device
 would also stop Live from recording them as automation into the takes: the
 master sits on the Master track, which has no Session clips. MIDI mapping
 would then go through per-track parameters on the master.
 
-Open questions: drawing the table in `v8ui`, and whether Max windows remember
-their position when the set is reopened.
+Open question: whether Max windows remember their position when the set is
+reopened.
 
 ## Overdub
 

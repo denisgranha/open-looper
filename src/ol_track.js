@@ -22,8 +22,6 @@ const ENUM_SETTINGS = {
   playbackMode: core.PLAYBACK_MODES,
 };
 
-/** Controls (by varname) of the planned-only settings and their labels: hidden in free mode. */
-
 let trackId = null;
 let trackApi = null;
 let devicePatcher = null;

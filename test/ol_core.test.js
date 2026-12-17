@@ -19,6 +19,9 @@ const {
   PLAYBACK_SETTINGS,
   DEFAULT_TRACK_SETTINGS,
   describePlayback,
+  describeRecording,
+  overviewRow,
+  OVERVIEW_COLUMNS,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -164,19 +167,6 @@ test("without quantization, scheduled launches fire on time", () => {
   looper.upsertTrack("guitar", planned({ startMode: "bar", startBar: 2, lengthBars: 1 }));
   const [record] = run(looper, 0, 6);
   assert.equal(record.at, 4);
-});
-
-test("NEXT records manual tracks in queue order", () => {
-  const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("bass", planned({ order: 2 }));
-  looper.upsertTrack("keys", planned({ order: 1 }));
-  looper.upsertTrack("vocals", planned({ order: 2 }));
-  looper.upsertTrack("guitar", planned({ startMode: "bar", startBar: 50 }));
-
-  assert.equal(looper.next(0), "keys");
-  assert.equal(looper.next(0), "bass");
-  assert.equal(looper.next(0), "vocals");
-  assert.equal(looper.next(0), null);
 });
 
 test("playback policy 'bars' stops after N bars of playback", () => {
@@ -400,18 +390,18 @@ test("relocating the transport moves the schedule with it", () => {
 test("upsertTrack merges settings for known tracks", () => {
   const looper = new Looper();
   looper.upsertTrack("gtr", planned({ lengthBars: 8 }));
-  looper.upsertTrack("gtr", planned({ order: 3 }));
+  looper.upsertTrack("gtr", planned({ playbackMode: "bars" }));
   const settings = looper.tracks.get("gtr").settings;
   assert.equal(settings.lengthBars, 8);
-  assert.equal(settings.order, 3);
+  assert.equal(settings.playbackMode, "bars");
 });
 
 test("describeTrack labels", async (t) => {
-  const settings = normalizeTrackSettings(planned({ order: 2 }));
+  const settings = normalizeTrackSettings(planned());
   const snapshot = (fields) => Object.assign({ takeStart: null, takeLength: null, nextEventAt: null }, fields);
 
   await t.test("empty tracks show how they start", () => {
-    assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), settings, 0, 4), "READY #2");
+    assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), settings, 0, 4), "READY");
     const scheduled = normalizeTrackSettings(planned({ startMode: "bar", startBar: 5 }));
     assert.equal(describeTrack(snapshot({ state: TrackState.EMPTY }), scheduled, 0, 4), "WAIT bar 5");
   });
@@ -445,7 +435,7 @@ test("describeTrack labels", async (t) => {
 
 test("describePlan shows what a track does when the plan starts", () => {
   assert.equal(describePlan(normalizeTrackSettings({})), "READY");
-  assert.equal(describePlan(normalizeTrackSettings(planned({ order: 2 }))), "READY #2");
+  assert.equal(describePlan(normalizeTrackSettings(planned())), "READY");
   assert.equal(describePlan(normalizeTrackSettings(planned({ startMode: "bar", startBar: 5 }))), "WAIT bar 5");
 });
 
@@ -511,8 +501,7 @@ test("free tracks are left out of the plan", () => {
   looper.upsertTrack("free");
   looper.upsertTrack("freeAtBar", { startMode: "bar", startBar: 2 });
   looper.start(0);
-  assert.equal(looper.next(1), null, "NEXT skips free tracks");
-  assert.deepEqual(run(looper, 0, 8), [], "auto start skips free tracks");
+  assert.deepEqual(run(looper, 0, 8), [], "free tracks never start at a bar");
 });
 
 test("a jump right after play moves the start of the plan instead of shifting it", () => {
@@ -586,10 +575,8 @@ test("settings only apply in the modes that use them", () => {
   const settings = (fields) => normalizeTrackSettings(fields);
   assert.equal(settingApplies("lengthBars", settings({})), false, "free recording has no length");
   assert.equal(settingApplies("lengthBars", settings(planned())), true);
-  assert.equal(settingApplies("order", settings(planned())), true, "manual start uses the NEXT order");
   assert.equal(settingApplies("startBar", settings(planned())), false);
   assert.equal(settingApplies("startBar", settings(planned({ startMode: "bar" }))), true);
-  assert.equal(settingApplies("order", settings(planned({ startMode: "bar" }))), false);
   assert.equal(settingApplies("playbackBars", settings({})), false, "loop plays until stopped");
   assert.equal(settingApplies("playbackBars", settings({ playbackMode: "bars" })), true);
   assert.equal(settingApplies("playbackUntilBar", settings({ playbackMode: "untilBar" })), true);
@@ -632,4 +619,21 @@ test("clips launched and stopped in Live are followed", () => {
   snapshot = looper.snapshot("gtr");
   assert.equal(snapshot.state, TrackState.STOPPED);
   assert.deepEqual(run(looper, 16.25, 30), [], "the policy's stop is dropped");
+});
+
+test("overview rows describe each track's state and settings", () => {
+  const free = normalizeTrackSettings({ name: "Bass" });
+  const scheduled = normalizeTrackSettings(planned({ name: "Keys", startMode: "bar", startBar: 5, playbackMode: "untilBar" }));
+  assert.deepEqual(overviewRow(free, null, false, 0, 4), ["Bass", "READY", "Free", "Loop"]);
+  assert.deepEqual(overviewRow(scheduled, null, false, 0, 4), ["Keys", "WAIT bar 5", "Bar 5, 4 bars", "Until bar 17"]);
+
+  const playing = { state: TrackState.PLAYING, takeStart: 0, takeLength: 8, nextEventAt: null };
+  assert.deepEqual(overviewRow(free, playing, true, 5, 4), ["Bass", "PLAY 2/2", "Free", "Loop"]);
+  assert.equal(OVERVIEW_COLUMNS.length, overviewRow(free, null, false, 0, 4).length);
+});
+
+test("describeRecording", () => {
+  assert.equal(describeRecording(normalizeTrackSettings({})), "Free");
+  assert.equal(describeRecording(normalizeTrackSettings(planned({ lengthBars: 2 }))), "Manual, 2 bars");
+  assert.equal(describeRecording(normalizeTrackSettings(planned({ startMode: "bar", startBar: 9 }))), "Bar 9, 4 bars");
 });

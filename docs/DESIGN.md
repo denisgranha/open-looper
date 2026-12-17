@@ -12,7 +12,8 @@
 | Latencia / monitorización | Las gestiona Live. |
 | Persistencia | Los clips quedan en el set de Live. Cada toma va a un clip slot vacío nuevo (si no hay, se crea una escena), así que regrabar no destruye nada. |
 | Reproducción | Configurable por pista: `loop` (por defecto), `bars` (suena N compases y para) o `untilBar` (para al empezar el compás X). |
-| Control | Botones globales (NEXT, STOP ALL, RESTART) más REC y PLAY/STOP por pista. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
+| Control | Botones globales (PLAY ALL, STOP ALL, RESTART) más REC y PLAY/STOP por pista. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
+| Vista general | El maestro abre una ventana (`[pcontrol]` → `[p tracks]`) con un `[jit.cellblock]` de solo lectura: una fila por pista con su estado y sus ajustes. El script solo envía las celdas que cambian. |
 
 ## Cómo funciona el reloj
 
@@ -52,7 +53,7 @@ de esa pista.
   la rejilla de cuantización de Live cambia de fase; las grabaciones se
   corrigen solas (`confirmRecordStart`), pero las paradas programadas pueden
   caer en el compás siguiente.
-- **Transporte parado**: REC y NEXT se ignoran. PLAY/STOP y PLAY ALL lanzan
+- **Transporte parado**: REC se ignora. PLAY/STOP y PLAY ALL lanzan
   el último clip, lo que arranca el transporte; esa pasada del plan lo toma
   como sonando desde su compás 1.
 - **Sin cuantización** (*None*): los lanzamientos programados se envían en el

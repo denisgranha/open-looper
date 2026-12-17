@@ -11,17 +11,19 @@
 
 autowatch = 1;
 inlets = 1;
-outlets = 2;
+outlets = 3;
 
 const OUTLET_TRACKS = 0;
 const OUTLET_STATUS = 1;
+/** To the [jit.cellblock] of the track overview window. */
+const OUTLET_OVERVIEW = 2;
 
 const core = require("ol_core");
 
-/** Live enum values of Song.midi_recording_quantization, in menu order. */
 /** After a take ends, its button automation is cleared again after these delays. */
 const ENVELOPE_CLEAR_DELAYS_MS = [250, 1000, 3000];
 
+/** Live enum values of Song.midi_recording_quantization, in menu order. */
 const MIDI_RECORD_QUANTIZATIONS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 /** Master parameters (patch varnames) read on init. */
@@ -52,6 +54,10 @@ const launchedWhileStopped = new Map();
 let wasPlaying = false;
 /** Wall clock time of the previous tick, to tell transport jumps from a stalled clock. */
 let lastTickMs = null;
+/** How often the overview window is refreshed, and the cells it shows (row 0 is the header). */
+const OVERVIEW_INTERVAL_MS = 200;
+let lastOverviewMs = 0;
+let overviewCells = null;
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -91,6 +97,7 @@ function tick() {
     return;
   }
   if (!syncSongSettings()) return;
+  const nowMs = Date.now();
   runDueEnvelopeClears();
   followClipLaunches(nowMs);
   for (const entry of liveTracks.values()) if (entry.finishTakePending) finishTake(entry);
@@ -102,10 +109,10 @@ function tick() {
     }
     wasPlaying = false;
     status("Transport stopped");
+    updateOverview(nowMs, null);
     return;
   }
   const now = songTime();
-  const nowMs = Date.now();
   if (!wasPlaying) {
     wasPlaying = true;
     startPlan(now, nowMs);
@@ -115,6 +122,7 @@ function tick() {
   confirmRecordStarts(now);
   for (const action of looper.tick(now, elapsedBeats)) execute(action);
   broadcast(now);
+  updateOverview(nowMs, now);
 }
 
 /** Every play of the transport is a new run of the plan. */
@@ -220,12 +228,6 @@ function stop(trackId) {
 // ---------------------------------------------------------------------------
 // Messages from the master UI
 // ---------------------------------------------------------------------------
-
-function next() {
-  if (!ensurePlaying()) return;
-  const id = looper.next(songTime());
-  status(id === null ? "NEXT: no empty manual track left" : `NEXT: ${trackName(id)}`);
-}
 
 function playall() {
   if (song && !isPlaying()) {
@@ -524,6 +526,55 @@ function ensurePlaying() {
 function trackName(id) {
   const entry = liveTracks.get(id);
   return entry ? entry.track.get("name")[0] : id;
+}
+
+/** A snapshot with its times relative to bar 1 of the plan, as the track displays expect them. */
+function planSnapshot(snapshot) {
+  const planTime = (beat) => (beat === null ? null : beat - looper.origin);
+  return Object.assign({}, snapshot, {
+    takeStart: planTime(snapshot.takeStart),
+    nextEventAt: planTime(snapshot.nextEventAt),
+  });
+}
+
+/**
+ * Fills the overview window: a row per track, in Live's track order, with its
+ * state and settings. Only the cells that changed are sent. `now` is null
+ * while the transport is stopped.
+ */
+function updateOverview(nowMs, now) {
+  if (nowMs - lastOverviewMs < OVERVIEW_INTERVAL_MS) return;
+  lastOverviewMs = nowMs;
+  const order = idsOf(song.get("tracks")).map(String);
+  const position = (id) => (order.includes(id) ? order.indexOf(id) : order.length);
+  const ids = Array.from(liveTracks.keys())
+    .filter((id) => looper.hasTrack(id))
+    .sort((a, b) => position(a) - position(b));
+  const barLength = core.beatsPerBar(looper.signature);
+  const playing = now !== null;
+  const rows = [core.OVERVIEW_COLUMNS.slice()].concat(
+    ids.map((id) => {
+      const snapshot = playing ? planSnapshot(looper.snapshot(id)) : null;
+      return core.overviewRow(looper.tracks.get(id).settings, snapshot, playing, playing ? now - looper.origin : 0, barLength);
+    })
+  );
+  if (!overviewCells || overviewCells.length !== rows.length) {
+    // The table is set up again whenever its size changes; every cell is then sent.
+    outlet(OUTLET_OVERVIEW, ["cols", core.OVERVIEW_COLUMNS.length]);
+    outlet(OUTLET_OVERVIEW, ["rows", rows.length]);
+    outlet(OUTLET_OVERVIEW, ["colwidth", core.OVERVIEW_COLUMN_WIDTH]);
+    outlet(OUTLET_OVERVIEW, ["colhead", 1]);
+    outlet(OUTLET_OVERVIEW, ["readonly", 1]);
+    overviewCells = rows.map((row) => row.map(() => null));
+  }
+  rows.forEach((row, rowIndex) =>
+    row.forEach((text, column) => {
+      if (overviewCells[rowIndex][column] === text) return;
+      overviewCells[rowIndex][column] = text;
+      // One atom per cell, even with spaces: "set" spreads separate atoms over the next columns.
+      outlet(OUTLET_OVERVIEW, ["set", column, rowIndex, String(text)]);
+    })
+  );
 }
 
 /**

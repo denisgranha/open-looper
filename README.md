@@ -48,11 +48,9 @@ With **Rec until REC again** on, a track records like a classic looper:
 Turn **Rec until REC again** off to record a fixed number of bars, as part of
 a plan for the song:
 
-- **Start**: `Manual` (launched with the master's NEXT button or the track's
-  REC) or `At bar` (launches itself at the bar set in **Bar**, counted from
-  when you press play: bar 1 is where the transport starts).
-- **Order**: position in the NEXT queue. Each press of NEXT records the empty
-  manual track with the lowest order.
+- **Start**: `Manual` (launched with the track's REC) or `At bar` (launches
+  itself at the bar set in **Bar**, counted from when you press play: bar 1 is
+  where the transport starts).
 - **Length**: loop length in bars. REC while recording ends the take earlier.
 
 Every play is a new pass of the plan: tracks record into new clip slots,
@@ -64,11 +62,17 @@ without erasing previous takes.
 when the loop starts playing) or **Until bar** (stops when that bar of the
 plan starts).
 
-The playback settings are fixed when a loop starts playing, so they are greyed
-out until it stops.
+The playback settings are fixed when a loop starts playing: while it plays, the
+device shows them as text instead of controls ("8 bars", "Until bar 17").
 
-The device only shows the settings that apply: Bar with Start *At bar*, Order
-with Start *Manual*, Bars or Until bar with that playback mode.
+The device only shows the settings that apply: Start, Bar and Length in planned
+recording (Bar with Start *At bar*), Bars or Until bar with that playback mode.
+
+### Track overview
+
+**TRACKS** on the master opens a window with every looped track, in Live's
+track order: its state (as on the track device) and its recording and playback
+settings. It is read only for now; settings are changed on each track device.
 
 ### Buttons
 
@@ -77,10 +81,10 @@ Every button and setting is a Live parameter: map them to your controller with
 
 | Button | What it does |
 |---|---|
-| NEXT (master) | Records the next empty planned manual track, by its *Order* |
 | PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
 | STOP ALL (master) | Stops every track at the next quantization boundary |
 | RESTART (master) | Stops what is playing and starts the plan again at the next bar; recorded clips are kept |
+| TRACKS (master) | Opens the track overview window |
 | REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
 | PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 

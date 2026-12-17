@@ -19,10 +19,15 @@ const OUTPUT_DIR = path.join(__dirname, "..", "devices");
 /** Messages between devices; names without "---" are shared by every device in the set. */
 const TO_MASTER = "ol_to_master";
 const TO_TRACKS = "ol_to_tracks";
+/** "---" makes the name local to each instance of the master device. */
+const TO_OVERVIEW = "---ol_overview";
 const TICK_MS = 20;
 
 const START_MODE_LABELS = { manual: "Manual", bar: "At bar" };
 const PLAYBACK_MODE_LABELS = { loop: "Loop", bars: "Bars", untilBar: "Until bar" };
+/** Size of the track overview window: one column per core.OVERVIEW_COLUMNS. */
+const OVERVIEW_WIDTH = core.OVERVIEW_COLUMN_WIDTH * core.OVERVIEW_COLUMNS.length;
+const OVERVIEW_HEIGHT = 300;
 const MIDI_RECORD_QUANTIZATION_LABELS = ["None", "1/4", "1/8", "1/8T", "1/8+1/8T", "1/16", "1/16T", "1/16+1/16T", "1/32"];
 
 // ---------------------------------------------------------------------------
@@ -152,6 +157,26 @@ class PatchBuilder {
     );
   }
 
+  /** A table (rows and columns of text) filled by the script, e.g. the track overview. */
+  table(presentationRect) {
+    return this.add("jit.cellblock", Object.assign({ numinlets: 1, numoutlets: 4, outlettype: ["", "", "", ""] }, presented(presentationRect)));
+  }
+
+  /**
+   * A [p name] subpatcher whose window [pcontrol] can open, showing the
+   * presentation of `inner` (a PatchBuilder). `windowRect` is [x, y, width,
+   * height]. [pcontrol] needs an inlet to connect to, so one is added.
+   */
+  subpatcher(name, inner, windowRect) {
+    inner.object("inlet", 0, 1);
+    return this.add("newobj", {
+      text: `p ${name}`,
+      numinlets: 1,
+      numoutlets: 0,
+      patcher: Object.assign(inner.toJSON().patcher, { rect: windowRect }),
+    });
+  }
+
   connect(source, destination, outlet = 0, inlet = 0) {
     this.lines.push({ patchline: { source: [source, outlet], destination: [destination, inlet] } });
   }
@@ -181,16 +206,17 @@ class PatchBuilder {
 
   toJSON(deviceWidth) {
     return {
-      patcher: {
-        fileversion: 1,
-        appversion: { major: 9, minor: 0, revision: 0, architecture: "x64", modernui: 1 },
-        classnamespace: "box",
-        rect: [100, 100, 900, 600],
-        openinpresentation: 1,
-        devicewidth: deviceWidth,
-        boxes: this.boxes,
-        lines: this.lines,
-      },
+      patcher: Object.assign(
+        {
+          fileversion: 1,
+          appversion: { major: 9, minor: 0, revision: 0, architecture: "x64", modernui: 1 },
+          classnamespace: "box",
+          rect: [100, 100, 900, 600],
+          openinpresentation: 1,
+        },
+        deviceWidth ? { devicewidth: deviceWidth } : {},
+        { boxes: this.boxes, lines: this.lines }
+      ),
     };
   }
 }
@@ -218,11 +244,13 @@ function buildMaster() {
   const p = new PatchBuilder();
   p.passThroughAudio();
 
-  const script = p.object("v8 ol_master.js", 1, 2);
+  const script = p.object("v8 ol_master.js", 1, 3);
   const fromTracks = p.object(`receive ${TO_MASTER}`, 0, 1);
   const toTracks = p.object(`send ${TO_TRACKS}`, 1, 0);
+  const toOverview = p.object(`send ${TO_OVERVIEW}`, 1, 0);
   p.connect(fromTracks, script);
   p.connect(script, toTracks, 0);
+  p.connect(script, toOverview, 2);
 
   // Init the script, then start the clock.
   const device = p.object("live.thisdevice", 1, 3);
@@ -242,14 +270,21 @@ function buildMaster() {
   const status = p.message("Loading...", [8, 8, 400, 22]);
   p.connect(script, status, 1);
 
-  p.comment("NEXT", [8, 38, 60, 18]);
-  p.trigger(p.button("next", "Next", [8, 56, 40, 40]), "next", script);
-  p.comment("PLAY ALL", [68, 38, 60, 18]);
-  p.trigger(p.button("playall", "Play All", [68, 56, 40, 40]), "playall", script);
-  p.comment("STOP ALL", [128, 38, 60, 18]);
-  p.trigger(p.button("stopall", "Stop All", [128, 56, 40, 40]), "stopall", script);
-  p.comment("RESTART", [188, 38, 60, 18]);
-  p.trigger(p.button("restart", "Restart Plan", [188, 56, 40, 40]), "restart", script);
+  p.comment("PLAY ALL", [8, 38, 60, 18]);
+  p.trigger(p.button("playall", "Play All", [8, 56, 40, 40]), "playall", script);
+  p.comment("STOP ALL", [68, 38, 60, 18]);
+  p.trigger(p.button("stopall", "Stop All", [68, 56, 40, 40]), "stopall", script);
+  p.comment("RESTART", [128, 38, 60, 18]);
+  p.trigger(p.button("restart", "Restart Plan", [128, 56, 40, 40]), "restart", script);
+
+  // Floating window with every track's state and settings, filled by the script.
+  const overview = new PatchBuilder();
+  const overviewTable = overview.table([0, 0, OVERVIEW_WIDTH, OVERVIEW_HEIGHT]);
+  overview.connect(overview.object(`receive ${TO_OVERVIEW}`, 0, 1), overviewTable);
+  const window = p.object("pcontrol", 1, 1);
+  p.connect(window, p.subpatcher("tracks", overview, [120, 120, OVERVIEW_WIDTH, OVERVIEW_HEIGHT]));
+  p.comment("TRACKS", [188, 38, 60, 18]);
+  p.trigger(p.button("showtracks", "Show Tracks", [188, 56, 40, 40]), "open", window);
 
   p.comment("Disarm after rec", [264, 38, 100, 18]);
   p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [264, 56, 18, 18]), "disarmafterrecord", script);
@@ -293,13 +328,11 @@ function buildTrack() {
 
   // core.CONDITIONAL_SETTINGS: the track script shows these controls and their
   // "<key>Label" comments only while they apply. Controls that never apply at
-  // the same time share a position (Bar / Order, Bars / Until bar).
+  // the same time share a position (Bars / Until bar).
   p.comment("Start", [8, 126, 60, 18], "startModeLabel");
   setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 144, 60, 18]), "startMode");
   p.comment("Bar", [72, 126, 40, 18], "startBarLabel");
   setting(p.integer("startBar", "Start Bar", 1, 999, d.startBar, [72, 144, 40, 18]), "startBar");
-  p.comment("Order", [72, 126, 40, 18], "orderLabel");
-  setting(p.integer("order", "Order", 0, 99, d.order, [72, 144, 40, 18]), "order");
   p.comment("Length", [116, 126, 50, 18], "lengthBarsLabel");
   setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [116, 144, 40, 18]), "lengthBars");
 

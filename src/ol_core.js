@@ -91,15 +91,12 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
   name: "",
   /**
    * "free": REC starts recording and REC again closes the loop on the next
-   * launch boundary; the track is left out of the plan (NEXT, auto start).
-   * "planned": records `lengthBars`, launched by NEXT, REC or at `startBar`.
+   * launch boundary. "planned": records `lengthBars`, launched by REC or at `startBar`.
    */
   recordMode: "free",
-  /** "manual": launched by NEXT or the track's REC button. "bar": launched automatically at `startBar`. */
+  /** "manual": launched by the track's REC button. "bar": launched automatically at `startBar`. */
   startMode: "manual",
   startBar: 1,
-  /** Position in the NEXT queue for manual tracks (lower goes first). */
-  order: 1,
   lengthBars: 4,
   /** "loop": until stopped. "bars": plays `playbackBars` bars, then stops. "untilBar": stops at the start of `playbackUntilBar`. */
   playbackMode: "loop",
@@ -121,7 +118,6 @@ const TRACK_BUTTONS = Object.freeze({ rec: "Record", playstop: "Play Stop" });
 const CONDITIONAL_SETTINGS = Object.freeze({
   startMode: (s) => s.recordMode === "planned",
   startBar: (s) => s.recordMode === "planned" && s.startMode === "bar",
-  order: (s) => s.recordMode === "planned" && s.startMode === "manual",
   lengthBars: (s) => s.recordMode === "planned",
   playbackBars: (s) => s.playbackMode === "bars",
   playbackUntilBar: (s) => s.playbackMode === "untilBar",
@@ -151,7 +147,6 @@ function normalizeTrackSettings(settings) {
     throw new RangeError(`Unknown playbackMode: ${merged.playbackMode}`);
   }
   assertPositiveInteger(merged.startBar, "startBar", 1);
-  assertPositiveInteger(merged.order, "order", 0);
   assertPositiveInteger(merged.lengthBars, "lengthBars", 1);
   assertPositiveInteger(merged.playbackBars, "playbackBars", 1);
   assertPositiveInteger(merged.playbackUntilBar, "playbackUntilBar", 1);
@@ -216,7 +211,6 @@ class Looper {
     this.signature = Object.assign({}, merged.signature);
     this.quantization = merged.quantization;
     this.tracks = new Map();
-    this.registrationCounter = 0;
     /** Song time of bar 1 of the plan: track start bars are relative to it. */
     this.origin = 0;
     /** Song time of the previous tick, to detect relocations. */
@@ -249,7 +243,6 @@ class Looper {
     this.tracks.set(id, {
       id,
       settings: normalizeTrackSettings(settings),
-      registration: this.registrationCounter++,
       state: TrackState.EMPTY,
       hasTake: false,
       take: null,
@@ -283,17 +276,6 @@ class Looper {
     return true;
   }
 
-  /** Records the next empty manual track in queue order. Returns its id, or null. */
-  next(now) {
-    const candidate = Array.from(this.tracks.values())
-      .filter((t) => isPlanned(t) && t.settings.startMode === "manual" && t.state === TrackState.EMPTY)
-      .sort((a, b) => a.settings.order - b.settings.order || a.registration - b.registration)[0];
-    if (!candidate) return null;
-    this.scheduleRecord(candidate, nextBoundary(now, this.gridBeats));
-    return candidate.id;
-  }
-
-  /** Context button: records an empty track, stops a sounding one, relaunches a stopped one. */
   /** PLAY/STOP: stops a sounding track, plays a silent one. It never records. */
   playStop(id, now) {
     const track = this.requireTrack(id);
@@ -672,10 +654,6 @@ class Looper {
 // Display
 // ---------------------------------------------------------------------------
 
-/**
- * Short state label for a track display, e.g. "REC 3/8" or "QUEUED bar 5".
- * Times in `snapshot` and `now` are beats relative to bar 1 of the plan.
- */
 /** The playback policy in words, e.g. "Loop", "8 bars", "Until bar 17". */
 function describePlayback(settings) {
   if (settings.playbackMode === "bars") return `${settings.playbackBars} bars`;
@@ -683,12 +661,22 @@ function describePlayback(settings) {
   return "Loop";
 }
 
-/** What a track will do when the plan starts: shown while the transport is stopped. */
-function describePlan(settings) {
-  if (settings.recordMode === "free") return "READY";
-  return settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : `READY #${settings.order}`;
+/** The recording policy in words, e.g. "Free", "Manual, 4 bars", "Bar 5, 4 bars". */
+function describeRecording(settings) {
+  if (settings.recordMode === "free") return "Free";
+  const start = settings.startMode === "bar" ? `Bar ${settings.startBar}` : "Manual";
+  return `${start}, ${settings.lengthBars} bars`;
 }
 
+/** What a track will do when the plan starts: shown while the transport is stopped. */
+function describePlan(settings) {
+  return settings.recordMode === "planned" && settings.startMode === "bar" ? `WAIT bar ${settings.startBar}` : "READY";
+}
+
+/**
+ * Short state label for a track display, e.g. "REC 3/8" or "QUEUED bar 5".
+ * Times in `snapshot` and `now` are beats relative to bar 1 of the plan.
+ */
 function describeTrack(snapshot, settings, now, barLength) {
   const toBar = (beat) => Math.floor(beat / barLength + EPSILON) + 1;
   const elapsedBars = () => Math.floor((now - snapshot.takeStart) / barLength + EPSILON) + 1;
@@ -716,6 +704,20 @@ function describeTrack(snapshot, settings, now, barLength) {
   return labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
 }
 
+/** Columns of the master's track overview window, and their width in pixels. */
+const OVERVIEW_COLUMNS = Object.freeze(["Track", "State", "Record", "Playback"]);
+const OVERVIEW_COLUMN_WIDTH = 140;
+
+/**
+ * One row of the overview, in OVERVIEW_COLUMNS order. With the transport stopped
+ * the state is the track's plan, as on the track device. `snapshot`, `now` and
+ * `barLength` are only read while playing.
+ */
+function overviewRow(settings, snapshot, playing, now, barLength) {
+  const state = playing && snapshot ? describeTrack(snapshot, settings, now, barLength) : describePlan(settings);
+  return [settings.name, state, describeRecording(settings), describePlayback(settings)];
+}
+
 module.exports = {
   BUILD,
   QUANTIZATIONS,
@@ -741,5 +743,9 @@ module.exports = {
   normalizeTrackSettings,
   describePlan,
   describePlayback,
+  describeRecording,
   describeTrack,
+  OVERVIEW_COLUMNS,
+  OVERVIEW_COLUMN_WIDTH,
+  overviewRow,
 };

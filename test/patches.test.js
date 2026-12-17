@@ -7,25 +7,43 @@ const path = require("node:path");
 const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
 const { CONDITIONAL_SETTINGS, TRACK_BUTTONS } = require("../src/ol_core.js");
 
+/** The device's patcher and every subpatcher in it. */
+function patchers(patcher) {
+  return [patcher].concat(...patcher.boxes.filter(({ box }) => box.patcher).map(({ box }) => patchers(box.patcher)));
+}
+
 for (const [fileName, build] of Object.entries(DEVICES)) {
   test(`${fileName} wiring is valid`, () => {
-    const { boxes, lines } = build().patcher;
-    const byId = new Map(boxes.map(({ box }) => [box.id, box]));
-    for (const { patchline } of lines) {
-      const [sourceId, outlet] = patchline.source;
-      const [destinationId, inlet] = patchline.destination;
-      assert.ok(byId.has(sourceId), `unknown source ${sourceId}`);
-      assert.ok(byId.has(destinationId), `unknown destination ${destinationId}`);
-      assert.ok(outlet < byId.get(sourceId).numoutlets, `${sourceId} has no outlet ${outlet}`);
-      assert.ok(inlet < byId.get(destinationId).numinlets, `${destinationId} has no inlet ${inlet}`);
+    for (const { boxes, lines } of patchers(build().patcher)) {
+      const byId = new Map(boxes.map(({ box }) => [box.id, box]));
+      for (const { patchline } of lines) {
+        const [sourceId, outlet] = patchline.source;
+        const [destinationId, inlet] = patchline.destination;
+        assert.ok(byId.has(sourceId), `unknown source ${sourceId}`);
+        assert.ok(byId.has(destinationId), `unknown destination ${destinationId}`);
+        assert.ok(outlet < byId.get(sourceId).numoutlets, `${sourceId} has no outlet ${outlet}`);
+        assert.ok(inlet < byId.get(destinationId).numinlets, `${destinationId} has no inlet ${inlet}`);
+      }
     }
   });
 
   test(`${fileName} only uses UI classes for UI objects`, () => {
     // Anything else (e.g. live.thisdevice) must be a "newobj" box, or Max drops it on load.
-    const uiClasses = new Set(["newobj", "message", "comment", "live.comment", "live.button", "live.toggle", "live.menu", "live.numbox"]);
-    for (const { box } of build().patcher.boxes) {
-      assert.ok(uiClasses.has(box.maxclass), `${box.id} uses unexpected maxclass ${box.maxclass}`);
+    const uiClasses = new Set([
+      "newobj",
+      "message",
+      "comment",
+      "live.comment",
+      "live.button",
+      "live.toggle",
+      "live.menu",
+      "live.numbox",
+      "jit.cellblock",
+    ]);
+    for (const { boxes } of patchers(build().patcher)) {
+      for (const { box } of boxes) {
+        assert.ok(uiClasses.has(box.maxclass), `${box.id} uses unexpected maxclass ${box.maxclass}`);
+      }
     }
   });
 
@@ -59,4 +77,16 @@ test("the track buttons carry the parameter names the scripts look up", () => {
     assert.ok(box, `missing button ${varname}`);
     assert.equal(box.saved_attribute_attributes.valueof.parameter_shortname, name);
   }
+});
+
+test("the master's TRACKS button opens a window with the overview table", () => {
+  const boxes = DEVICES["OpenLooperMaster.maxpat"]().patcher.boxes.map(({ box }) => box);
+  const window = boxes.find((box) => box.text === "p tracks");
+  assert.ok(window, "missing the tracks subpatcher");
+  const inner = window.patcher.boxes.map(({ box }) => box);
+  assert.ok(inner.some((box) => box.maxclass === "jit.cellblock" && box.presentation === 1));
+  const send = boxes.find((box) => /^send .*ol_overview$/.test(box.text));
+  assert.ok(inner.some((box) => box.text === send.text.replace("send", "receive")), "the table listens to the master script");
+  assert.ok(boxes.some((box) => box.varname === "showtracks"));
+  assert.ok(!boxes.some((box) => box.varname === "next"), "NEXT was removed");
 });
