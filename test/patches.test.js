@@ -124,3 +124,11 @@ test("every command button has its icon underneath, all icons about the same hei
     }
   }
 });
+
+test("PLAY/STOP has a play and a stop icon the track script switches, play first", () => {
+  const boxes = DEVICES["OpenLooperTrack.maxpat"]().patcher.boxes.map(({ box }) => box);
+  const play = boxes.filter((box) => box.varname === "playStopIconPlay");
+  const stop = boxes.filter((box) => box.varname === "playStopIconStop");
+  assert.ok(play.length > 0 && stop.length > 0);
+  assert.ok(play.every((box) => !box.hidden) && stop.every((box) => box.hidden === 1));
+});

@@ -113,6 +113,7 @@ function stopped() {
   lastState = null;
   showPlan();
   updateLocks();
+  updatePlayStopIcon();
 }
 
 /** The master device was removed. */
@@ -121,6 +122,7 @@ function bye() {
   lastState = null;
   outlet(OUTLET_DISPLAY, "set", "Waiting for master...");
   updateLocks();
+  updatePlayStopIcon();
 }
 
 function state(id, trackState, takeStart, takeLength, nextEventAt) {
@@ -133,6 +135,7 @@ function state(id, trackState, takeStart, takeLength, nextEventAt) {
     nextEventAt: orNull(nextEventAt),
   };
   updateLocks();
+  updatePlayStopIcon();
 }
 
 /**
@@ -144,6 +147,16 @@ function updateLocks() {
   if (locked === playbackLocked) return;
   playbackLocked = locked;
   updateLayout();
+}
+
+/** PLAY/STOP shows the stop icon while pressing it would stop the track, play otherwise. */
+function updatePlayStopIcon() {
+  if (!devicePatcher) return;
+  const stops = Boolean(lastState) && core.PLAY_STOP_STOPS_STATES.includes(lastState.state);
+  const play = devicePatcher.getnamed("playStopIconPlay");
+  const stop = devicePatcher.getnamed("playStopIconStop");
+  if (play) play.hidden = stops;
+  if (stop) stop.hidden = !stops;
 }
 
 function time(now, barLength) {

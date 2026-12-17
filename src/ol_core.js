@@ -174,6 +174,9 @@ const TrackState = Object.freeze({
 const PLAYBACK_SETTINGS = Object.freeze(["playbackMode", "playbackBars", "playbackUntilBar"]);
 const PLAYBACK_LOCKED_STATES = Object.freeze([TrackState.PLAY_QUEUED, TrackState.PLAYING, TrackState.STOP_QUEUED]);
 
+/** States in which PLAY/STOP stops the track (in the others it plays): its icon shows stop. */
+const PLAY_STOP_STOPS_STATES = Object.freeze([TrackState.RECORD_QUEUED, TrackState.RECORDING, TrackState.PLAYING]);
+
 const ActionType = Object.freeze({
   RECORD: "record",
   /** Ends a recording early: Live closes the clip on the launch boundary and plays it. */
@@ -279,14 +282,7 @@ class Looper {
   /** PLAY/STOP: stops a sounding track, plays a silent one. It never records. */
   playStop(id, now) {
     const track = this.requireTrack(id);
-    switch (track.state) {
-      case TrackState.RECORD_QUEUED:
-      case TrackState.RECORDING:
-      case TrackState.PLAYING:
-        return this.stop(id, now);
-      default:
-        return this.play(id, now);
-    }
+    return PLAY_STOP_STOPS_STATES.includes(track.state) ? this.stop(id, now) : this.play(id, now);
   }
 
   /**
@@ -747,6 +743,7 @@ module.exports = {
   settingApplies,
   PLAYBACK_SETTINGS,
   PLAYBACK_LOCKED_STATES,
+  PLAY_STOP_STOPS_STATES,
   TRACK_BUTTONS,
   START_MODES,
   PLAYBACK_MODES,

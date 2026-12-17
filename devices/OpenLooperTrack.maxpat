@@ -404,51 +404,6 @@
 						220,
 						22
 					],
-					"shape": 0,
-					"rounded": 0,
-					"border": 2,
-					"bordercolor": [
-						0.85,
-						0.85,
-						0.85,
-						1
-					],
-					"shadow": 0,
-					"ignoreclick": 1,
-					"bgfillcolor": [
-						0,
-						0,
-						0,
-						0
-					],
-					"bgfillcolor_type": "color",
-					"bgfillcolor_color": [
-						0,
-						0,
-						0,
-						0
-					],
-					"presentation": 1,
-					"presentation_rect": [
-						76,
-						68,
-						16,
-						16
-					]
-				}
-			},
-			{
-				"box": {
-					"id": "obj-17",
-					"maxclass": "panel",
-					"numinlets": 1,
-					"numoutlets": 0,
-					"patching_rect": [
-						280,
-						220,
-						220,
-						22
-					],
 					"shape": 2,
 					"rounded": 0,
 					"border": 0,
@@ -473,14 +428,62 @@
 						0.4,
 						1
 					],
+					"varname": "playStopIconPlay",
 					"horizontal_direction": 0,
 					"vertical_direction": 1,
 					"presentation": 1,
 					"presentation_rect": [
-						80,
-						72,
-						8,
-						8
+						76,
+						68,
+						16,
+						16
+					]
+				}
+			},
+			{
+				"box": {
+					"id": "obj-17",
+					"maxclass": "panel",
+					"numinlets": 1,
+					"numoutlets": 0,
+					"patching_rect": [
+						280,
+						220,
+						220,
+						22
+					],
+					"shape": 0,
+					"rounded": 0,
+					"border": 0,
+					"bordercolor": [
+						0,
+						0,
+						0,
+						0
+					],
+					"shadow": 0,
+					"ignoreclick": 1,
+					"bgfillcolor": [
+						0.85,
+						0.85,
+						0.85,
+						1
+					],
+					"bgfillcolor_type": "color",
+					"bgfillcolor_color": [
+						0.85,
+						0.85,
+						0.85,
+						1
+					],
+					"varname": "playStopIconStop",
+					"hidden": 1,
+					"presentation": 1,
+					"presentation_rect": [
+						77,
+						69,
+						14,
+						14
 					]
 				}
 			},

@@ -85,7 +85,7 @@ Every button and setting is a Live parameter: map them to your controller with
 | ▶ PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
 | ■ STOP ALL (master) | Stops every track at the next quantization boundary |
 | ● REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
-| PLAY/STOP (track; a play triangle inside the stop square) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
+| PLAY/STOP (track; shows ■ while pressing it would stop, ▶ otherwise) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 
 Being mappable, the buttons and settings are also automatable: with Live's
 *Automation Arm* on, a change made while a track records ends up in the take as

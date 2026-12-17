@@ -40,12 +40,9 @@ const ICONS = {
   play: [{ shape: "triangle", color: GREEN }],
   stop: [{ shape: "rectangle", color: LIGHT, inset: 1 }],
   record: [{ shape: "circle", color: RED }],
-  // The stop square with the play triangle inside: one button for both.
-  playStop: [
-    { shape: "rectangle", color: LIGHT, outline: 2 },
-    { shape: "triangle", color: GREEN, inset: 4 },
-  ],
 };
+/** PLAY/STOP shows play, or stop while pressing it would stop the track (see ol_track.js). */
+const PLAY_STOP_ICONS = { playStopIconPlay: "play", playStopIconStop: "stop" };
 /** Shown over a button while it is held down, as feedback that it was pressed. */
 const PRESSED = [1, 1, 1, 0.22];
 const CLEAR = [0, 0, 0, 0];
@@ -176,8 +173,9 @@ class PatchBuilder {
   /**
    * A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`
    * or, with `outline` (a width in pixels), only its border in that colour.
+   * With a varname the script can hide it.
    */
-  shape(kind, presentationRect, color, outline = 0) {
+  shape(kind, presentationRect, color, { outline = 0, varname, hidden } = {}) {
     const fill = outline ? CLEAR : color;
     return this.add(
       "panel",
@@ -194,6 +192,8 @@ class PatchBuilder {
           bgfillcolor_type: "color",
           bgfillcolor_color: fill,
         },
+        varname ? { varname } : {},
+        hidden ? { hidden: 1 } : {},
         // A triangle pointing right: base on the left, tip at the vertical centre.
         kind === "triangle" ? { horizontal_direction: 0, vertical_direction: 1 } : {},
         presented(presentationRect)
@@ -206,14 +206,21 @@ class PatchBuilder {
    * shapes; on top of it, a transparent live.text in button mode takes the
    * clicks and lights up while held. Like the other controls it is a Live
    * parameter, so it can be MIDI mapped.
+   *
+   * `icon` is an ICONS name or, for a button whose icon changes, a map of
+   * varname -> ICONS name: the script shows one of them, the first at load.
    */
   iconButton(varname, longname, icon, presentationRect) {
     const [x, y, width, height] = presentationRect;
     const left = x + (width - ICON_SIZE) / 2;
     const top = y + (height - ICON_SIZE) / 2;
-    for (const { shape, color, inset = 0, outline = 0 } of ICONS[icon]) {
-      this.shape(shape, [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset], color, outline);
-    }
+    const variants = typeof icon === "string" ? [[undefined, icon]] : Object.entries(icon);
+    variants.forEach(([shapeVarname, name], index) => {
+      for (const { shape, color, inset = 0, outline = 0 } of ICONS[name]) {
+        const rect = [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset];
+        this.shape(shape, rect, color, { outline, varname: shapeVarname, hidden: index > 0 });
+      }
+    });
     return this.add(
       "live.text",
       Object.assign(
@@ -388,7 +395,7 @@ function buildTrack() {
   const { TRACK_BUTTONS } = core;
   p.trigger(p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40]), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, "playStop", [64, 56, 40, 40]), "playstop", script);
+  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, PLAY_STOP_ICONS, [64, 56, 40, 40]), "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);
