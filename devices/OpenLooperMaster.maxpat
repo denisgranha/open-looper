@@ -279,6 +279,12 @@
 					"shape": 2,
 					"rounded": 0,
 					"border": 0,
+					"bordercolor": [
+						0,
+						0,
+						0,
+						0
+					],
 					"shadow": 0,
 					"ignoreclick": 1,
 					"bgfillcolor": [
@@ -321,14 +327,8 @@
 					"text": "",
 					"texton": "",
 					"mode": 0,
-					"rounded": 0,
+					"rounded": 6,
 					"bgcolor": [
-						0,
-						0,
-						0,
-						0
-					],
-					"bgoncolor": [
 						0,
 						0,
 						0,
@@ -340,11 +340,17 @@
 						0,
 						0
 					],
+					"bgoncolor": [
+						1,
+						1,
+						1,
+						0.22
+					],
 					"activebgoncolor": [
-						0,
-						0,
-						0,
-						0
+						1,
+						1,
+						1,
+						0.22
 					],
 					"bordercolor": [
 						0,
@@ -476,6 +482,12 @@
 					"shape": 0,
 					"rounded": 0,
 					"border": 0,
+					"bordercolor": [
+						0,
+						0,
+						0,
+						0
+					],
 					"shadow": 0,
 					"ignoreclick": 1,
 					"bgfillcolor": [
@@ -516,14 +528,8 @@
 					"text": "",
 					"texton": "",
 					"mode": 0,
-					"rounded": 0,
+					"rounded": 6,
 					"bgcolor": [
-						0,
-						0,
-						0,
-						0
-					],
-					"bgoncolor": [
 						0,
 						0,
 						0,
@@ -535,11 +541,17 @@
 						0,
 						0
 					],
+					"bgoncolor": [
+						1,
+						1,
+						1,
+						0.22
+					],
 					"activebgoncolor": [
-						0,
-						0,
-						0,
-						0
+						1,
+						1,
+						1,
+						0.22
 					],
 					"bordercolor": [
 						0,

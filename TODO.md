@@ -15,7 +15,7 @@ Pending work and open decisions. Design background lives in
 
 - [ ] MIDI mapping of REC, PLAY/STOP and the master buttons: each press fires once.
 - [ ] The master shows every track with its state and settings.
-- [ ] The button icons (triangle, square, circle) render at the same size, pointing the right way, and the buttons still respond to clicks.
+- [ ] The button icons (triangle, square, circle, play inside stop) render at the same size, pointing the right way; buttons respond to clicks and light up while held.
 - [ ] Automation of track settings (Playback, Bars, Until bar…) is cleared from a take after recording.
 - [ ] Launching or stopping a clip from the Session view is followed by the looper.
 - [ ] Changing **Bar** while a planned track waits for its bar takes effect.

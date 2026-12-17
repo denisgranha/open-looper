@@ -119,5 +119,8 @@ test("every command button has its icon underneath, all icons about the same hei
     });
     // A filled square is drawn slightly smaller on purpose, so it does not look bigger than the rest.
     assert.ok(Math.max(...heights) - Math.min(...heights) <= 2, `icon heights differ: ${[...heights].join(", ")}`);
+    for (const button of boxes.filter((box) => box.maxclass === "live.text")) {
+      assert.notDeepEqual(button.activebgoncolor, [0, 0, 0, 0], `${button.varname} must light up while pressed`);
+    }
   }
 });

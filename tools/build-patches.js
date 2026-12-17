@@ -30,18 +30,25 @@ const RED = [0.94, 0.27, 0.24, 1];
 const GREEN = [0.36, 0.8, 0.4, 1];
 const LIGHT = [0.85, 0.85, 0.85, 1];
 /**
- * Icons of the command buttons, as shapes in a row. Every shape is drawn in an
- * ICON_SIZE box, so all icons have the same height; `inset` shrinks a shape
- * that looks bigger than the others at the same size (a filled square).
+ * Icons of the command buttons: shapes drawn one over another in the same
+ * ICON_SIZE box, so every icon has the same size. `inset` shrinks a shape (a
+ * filled square looks bigger than a circle of the same size); `outline` draws
+ * only its border, that many pixels wide.
  */
 const ICON_SIZE = 16;
-const ICON_GAP = 2;
 const ICONS = {
   play: [{ shape: "triangle", color: GREEN }],
   stop: [{ shape: "rectangle", color: LIGHT, inset: 1 }],
   record: [{ shape: "circle", color: RED }],
-  playStop: [{ shape: "triangle", color: GREEN }, { text: "/", color: LIGHT, width: 6 }, { shape: "rectangle", color: LIGHT, inset: 1 }],
+  // The stop square with the play triangle inside: one button for both.
+  playStop: [
+    { shape: "rectangle", color: LIGHT, outline: 2 },
+    { shape: "triangle", color: GREEN, inset: 4 },
+  ],
 };
+/** Shown over a button while it is held down, as feedback that it was pressed. */
+const PRESSED = [1, 1, 1, 0.22];
+const CLEAR = [0, 0, 0, 0];
 /** Height of a Live device, and of each row of the master's track overview. */
 const DEVICE_HEIGHT = 169;
 const OVERVIEW_ROW_HEIGHT = 16;
@@ -166,8 +173,12 @@ class PatchBuilder {
     );
   }
 
-  /** A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`. */
-  shape(kind, presentationRect, color) {
+  /**
+   * A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`
+   * or, with `outline` (a width in pixels), only its border in that colour.
+   */
+  shape(kind, presentationRect, color, outline = 0) {
+    const fill = outline ? CLEAR : color;
     return this.add(
       "panel",
       Object.assign(
@@ -175,12 +186,13 @@ class PatchBuilder {
           numinlets: 1,
           shape: PANEL_SHAPES[kind],
           rounded: 0,
-          border: 0,
+          border: outline,
+          bordercolor: outline ? color : CLEAR,
           shadow: 0,
           ignoreclick: 1,
-          bgfillcolor: color,
+          bgfillcolor: fill,
           bgfillcolor_type: "color",
-          bgfillcolor_color: color,
+          bgfillcolor_color: fill,
         },
         // A triangle pointing right: base on the left, tip at the vertical centre.
         kind === "triangle" ? { horizontal_direction: 0, vertical_direction: 1 } : {},
@@ -192,25 +204,16 @@ class PatchBuilder {
   /**
    * A command button drawn as an icon (see ICONS). The icon is made of flat
    * shapes; on top of it, a transparent live.text in button mode takes the
-   * clicks. Like the other controls it is a Live parameter, so it can be MIDI mapped.
+   * clicks and lights up while held. Like the other controls it is a Live
+   * parameter, so it can be MIDI mapped.
    */
   iconButton(varname, longname, icon, presentationRect) {
     const [x, y, width, height] = presentationRect;
+    const left = x + (width - ICON_SIZE) / 2;
     const top = y + (height - ICON_SIZE) / 2;
-    const parts = ICONS[icon];
-    const iconsWidth = parts.reduce((total, part) => total + (part.width || ICON_SIZE), 0) + ICON_GAP * (parts.length - 1);
-    let left = x + (width - iconsWidth) / 2;
-    for (const part of parts) {
-      const partWidth = part.width || ICON_SIZE;
-      if (part.shape) {
-        const inset = part.inset || 0;
-        this.shape(part.shape, [left + inset, top + inset, partWidth - 2 * inset, ICON_SIZE - 2 * inset], part.color);
-      } else {
-        this.add("comment", Object.assign({ text: part.text, numinlets: 1, fontsize: 14, textcolor: part.color, ignoreclick: 1 }, presented([left - 2, top - 2, partWidth + 4, ICON_SIZE + 4])));
-      }
-      left += partWidth + ICON_GAP;
+    for (const { shape, color, inset = 0, outline = 0 } of ICONS[icon]) {
+      this.shape(shape, [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset], color, outline);
     }
-    const clear = [0, 0, 0, 0];
     return this.add(
       "live.text",
       Object.assign(
@@ -219,13 +222,14 @@ class PatchBuilder {
           text: "",
           texton: "",
           mode: 0,
-          rounded: 0,
-          bgcolor: clear,
-          bgoncolor: clear,
-          activebgcolor: clear,
-          activebgoncolor: clear,
-          bordercolor: clear,
-          focusbordercolor: clear,
+          rounded: 6,
+          // "on" is the held-down state; the "active" colours apply while the device is on.
+          bgcolor: CLEAR,
+          activebgcolor: CLEAR,
+          bgoncolor: PRESSED,
+          activebgoncolor: PRESSED,
+          bordercolor: CLEAR,
+          focusbordercolor: CLEAR,
           numoutlets: 2,
           outlettype: ["", ""],
           parameter_enable: 1,
@@ -384,7 +388,7 @@ function buildTrack() {
   const { TRACK_BUTTONS } = core;
   p.trigger(p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40]), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, "playStop", [64, 56, 56, 40]), "playstop", script);
+  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, "playStop", [64, 56, 40, 40]), "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);
