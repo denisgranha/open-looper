@@ -148,3 +148,12 @@ Bump `version` in `package.json` and push to `main`. Then run the *Release*
 workflow from the Actions tab (or `gh workflow run release.yml`): it runs the
 tests, builds both devices and publishes release `v<version>` with
 `OpenLooper.zip` attached. It stops if that release already exists.
+
+## License
+
+Copyright (C) 2026 Denís Graña.
+
+Open Looper is free software: you can redistribute it and/or modify it under
+the terms of the GNU General Public License as published by the Free Software
+Foundation, either version 3 of the License, or (at your option) any later
+version. See [LICENSE](LICENSE).
