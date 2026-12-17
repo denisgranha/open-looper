@@ -3,22 +3,9 @@
 Pending work and open decisions. Design background lives in
 [docs/DESIGN.md](docs/DESIGN.md).
 
-## Before releasing v0.1.0
-
-- [ ] Set `main` as the default branch and delete `claude/wonderful-shannon-wc6v31`.
-- [ ] Choose a licence (MIT or GPL-3.0) and add `LICENSE`.
-- [ ] Make the repository public.
-- [ ] Run **Actions → Release** on `main` to publish `OpenLooper.zip`.
-- [ ] Link the release from the Plugins section of denisgranha.com.
-
 ## Still to test in Live
 
 - [ ] MIDI mapping of REC, PLAY/STOP and the master buttons: each press fires once.
-- [ ] The master shows every track with its state and settings.
-- [ ] The button icons (triangle, square, circle; PLAY/STOP switching between play and stop) render at the same size, pointing the right way; buttons respond to clicks; the icon flashes on every press and blinks in time while its command waits for the launch.
-- [ ] Automation of track settings (Playback, Bars, Until bar…) is cleared from a take after recording.
-- [ ] Launching or stopping a clip from the Session view is followed by the looper.
-- [ ] Changing **Bar** while a planned track waits for its bar takes effect.
 - [ ] Other time signatures (3/4, 6/8) and tempo changes.
 
 ## Master overview
