@@ -479,16 +479,16 @@
 					"shadow": 0,
 					"ignoreclick": 1,
 					"bgfillcolor": [
-						0.85,
-						0.85,
-						0.85,
+						0.05,
+						0.05,
+						0.05,
 						1
 					],
 					"bgfillcolor_type": "color",
 					"bgfillcolor_color": [
-						0.85,
-						0.85,
-						0.85,
+						0.05,
+						0.05,
+						0.05,
 						1
 					],
 					"varname": "stopall_icon_stop",

@@ -698,7 +698,7 @@ function describeTrack(snapshot, settings, now, barLength) {
 const ICON_COLORS = Object.freeze({
   record: Object.freeze([0.94, 0.27, 0.24, 1]),
   play: Object.freeze([0.36, 0.8, 0.4, 1]),
-  stop: Object.freeze([0.85, 0.85, 0.85, 1]),
+  stop: Object.freeze([0.05, 0.05, 0.05, 1]),
 });
 const ICON_LIGHTEN = 0.55;
 /** A press lights the icon this long, as feedback that it was pressed. */
