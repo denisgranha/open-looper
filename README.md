@@ -112,7 +112,8 @@ tools/build-patches.js  Generates devices/*.maxpat (do not edit the .maxpat file
 tools/build-amxd.js     Builds the distributable build/*.amxd from the patches and scripts
 devices/                Generated patches
 test/                   Tests (npm test)
-docs/DESIGN.md          Design decisions, limitations and roadmap (in Spanish)
+docs/DESIGN.md          Design decisions and limitations (in Spanish)
+TODO.md                 Pending work, tests still to run in Live, overdub options
 ```
 
 ```sh

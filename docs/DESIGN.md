@@ -45,7 +45,7 @@ de esa pista.
   es "una toma por clip slot". Si se activa la grabación de arrangement de Live
   mientras se toca, la actuación queda impresa en el arrangement.
 - **Overdub de audio**: Live no hace overdub sobre clips de audio en Session.
-  Ver el roadmap.
+  Las opciones estudiadas están en [TODO.md](../TODO.md).
 - **Compás y tempo**: se asume un compás constante durante la canción. Los
   cambios de compás o de tempo a mitad de canción no se han probado.
 - **Saltos de transporte**: tras un salto que no cae en una línea de compás,
@@ -74,16 +74,5 @@ de esa pista.
 
 ## Roadmap
 
-1. **Validar el MVP en Live** (lista anterior) y ajustar lo que haga falta.
-2. **UI completa** en el device maestro: vista de todas las pistas, cuenta
-   atrás de compases y estado del plan.
-3. **Count-in / metrónomo** antes del primer loop.
-4. **Overdub MIDI no destructivo**: duplicar el clip a un slot nuevo
-   (`ClipSlot.duplicate_clip_to`) y hacer overdub sobre la copia.
-5. **Overdub de audio con umbral**: grabar cada capa en una pista "capa"
-   auxiliar del mismo grupo. El device de pista mide el nivel durante la
-   grabación y descarta la capa si no supera el umbral (por defecto -40 dB).
-6. **Varios loops por pista** (por ejemplo, una parte A y una parte B).
-7. **Micro-fades configurables** en el device de pista.
-8. **Portabilidad**: reutilizar `ol_core.js` como especificación (y sus tests
-   como casos de prueba) para un motor propio en JUCE o RNBO.
+El trabajo pendiente, las pruebas que faltan en Live y las opciones de overdub
+están en [TODO.md](../TODO.md).
