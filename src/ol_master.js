@@ -43,6 +43,9 @@ let disarmAfterRecord = true;
 const liveTracks = new Map();
 /** trackId -> last broadcast snapshot, to only send changes. */
 const lastSnapshots = new Map();
+/** How often clip launches made in Live are checked (see followClipLaunches). */
+const FOLLOW_CHECK_INTERVAL_MS = 100;
+let lastFollowCheckMs = 0;
 /** trackId -> clip length, for clips launched while the transport was stopped. */
 const launchedWhileStopped = new Map();
 /** Transport state on the previous tick, to restart the plan on every play. */
@@ -89,6 +92,7 @@ function tick() {
   }
   if (!syncSongSettings()) return;
   runDueEnvelopeClears();
+  followClipLaunches(nowMs);
   for (const entry of liveTracks.values()) if (entry.finishTakePending) finishTake(entry);
   if (!isPlaying()) {
     if (wasPlaying) {
@@ -139,7 +143,7 @@ function launchWhileStopped(id) {
   }
   entry.takeSlot = slot;
   ensureLooping(slot);
-  clearButtonAutomation(entry);
+  clearDeviceAutomation(entry);
   slot.call("fire");
   launchedWhileStopped.set(id, new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
   logAction({ type: "play (transport stopped)", trackId: id }, slot);
@@ -173,19 +177,20 @@ function register(trackId, ...pairs) {
       track: new LiveAPI(`id ${id}`),
       recordSlot: null,
       takeSlot: null,
-      buttonParameterIds: [],
+      deviceParameterIds: [],
       envelopeClearsAt: null,
       finishTakePending: false,
+      lastPlayingIndex: null,
     });
   }
   lastSnapshots.delete(id); // force a state broadcast to the new device
   outlet(OUTLET_TRACKS, ["registered", id]);
 }
 
-/** buttons <trackId> <parameterId>...: the track device's command button parameters. */
-function buttons(trackId, ...parameterIds) {
+/** parameters <trackId> <parameterId>...: the track device's parameters (buttons and settings). */
+function parameters(trackId, ...parameterIds) {
   const entry = liveTracks.get(String(trackId));
-  if (entry) entry.buttonParameterIds = parameterIds.filter((id) => Number(id) > 0);
+  if (entry) entry.deviceParameterIds = parameterIds.filter((id) => Number(id) > 0);
 }
 
 function unregister(trackId) {
@@ -324,7 +329,7 @@ function execute(action) {
       }
       entry.takeSlot = slot;
       ensureLooping(slot);
-      clearButtonAutomation(entry);
+      clearDeviceAutomation(entry);
       slot.call("fire");
       const clip = new LiveAPI(`${slot.unquotedpath} clip`);
       looper.setTakeLength(action.trackId, clip.get("length")[0]);
@@ -355,30 +360,63 @@ function hasClip(slot) {
 }
 
 /**
- * With Automation Arm on, Live records button presses made while recording into
- * the take as clip automation, and the loop would press them again on every
- * pass (e.g. a REC that starts a new take on its own). Commands are not
- * automation, so their envelopes are removed from every take.
+ * With Automation Arm on, Live records changes to the looper device made while
+ * recording into the take as clip automation, and the loop would replay them on
+ * every pass (a REC that starts a new take, a playback mode that switches on
+ * its own). The looper's buttons and settings are never clip automation, so
+ * their envelopes are removed from every take; other devices' are kept.
  */
-function clearButtonAutomation(entry) {
-  if (!hasClip(entry.takeSlot) || entry.buttonParameterIds.length === 0) return;
+function clearDeviceAutomation(entry) {
+  if (!hasClip(entry.takeSlot) || entry.deviceParameterIds.length === 0) return;
   const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
-  for (const parameterId of entry.buttonParameterIds) clip.call("clear_envelope", "id", parameterId);
+  for (const parameterId of entry.deviceParameterIds) clip.call("clear_envelope", "id", parameterId);
   // automation_state 1 means an envelope is driving the parameter right now (e.g. the take is playing).
-  const stillAutomated = entry.buttonParameterIds.filter(
+  const stillAutomated = entry.deviceParameterIds.filter(
     (parameterId) => new LiveAPI(`id ${parameterId}`).get("automation_state")[0] === 1
   );
-  if (stillAutomated.length) log(`${entry.track.get("name")[0]}: button automation still active after clearing the take`);
+  if (stillAutomated.length) log(`${entry.track.get("name")[0]}: looper automation still active after clearing the take`);
 }
 
-/** Retries of clearButtonAutomation scheduled by RECORD_END. */
+/** Retries of clearDeviceAutomation scheduled by RECORD_END. */
 function runDueEnvelopeClears() {
   const nowMs = Date.now();
   for (const entry of liveTracks.values()) {
     if (!entry.envelopeClearsAt || entry.envelopeClearsAt[0] > nowMs) continue;
     entry.envelopeClearsAt.shift();
     if (entry.envelopeClearsAt.length === 0) entry.envelopeClearsAt = null;
-    clearButtonAutomation(entry);
+    clearDeviceAutomation(entry);
+  }
+}
+
+/**
+ * Clips launched or stopped in Live itself (Session view) are followed: the
+ * launched clip becomes the track's take, so PLAY/STOP relaunches it, and the
+ * playback policy applies to it. Checked on changes of playing_slot_index.
+ */
+function followClipLaunches(nowMs) {
+  if (nowMs - lastFollowCheckMs < FOLLOW_CHECK_INTERVAL_MS) return;
+  lastFollowCheckMs = nowMs;
+  for (const [id, entry] of liveTracks) {
+    const index = entry.track.get("playing_slot_index")[0];
+    if (index === entry.lastPlayingIndex) continue;
+    entry.lastPlayingIndex = index;
+    if (!looper.hasTrack(id)) continue;
+    const { state } = looper.snapshot(id);
+    if (state === core.TrackState.RECORD_QUEUED || state === core.TrackState.RECORDING) continue;
+    if (index < 0) {
+      if (state === core.TrackState.PLAYING) {
+        looper.followStop(id);
+        log(`${trackName(id)}: stopped in Live`);
+      }
+      continue;
+    }
+    const slotId = idsOf(entry.track.get("clip_slots"))[index];
+    const ours = entry.takeSlot && Number(entry.takeSlot.id) === Number(slotId);
+    if (ours && (state === core.TrackState.PLAY_QUEUED || state === core.TrackState.PLAYING)) continue;
+    const slot = new LiveAPI(`id ${slotId}`);
+    entry.takeSlot = slot;
+    looper.followLaunch(id, songTime(), new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
+    logAction({ type: "launched in Live", trackId: id }, slot);
   }
 }
 
@@ -388,7 +426,7 @@ function finishTake(entry) {
     const clip = new LiveAPI(`${entry.takeSlot.unquotedpath} clip`);
     if (clip.get("is_recording")[0]) return;
     ensureLooping(entry.takeSlot);
-    clearButtonAutomation(entry);
+    clearDeviceAutomation(entry);
   }
   if (disarmAfterRecord) entry.track.set("arm", 0);
   entry.finishTakePending = false;

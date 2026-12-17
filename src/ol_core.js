@@ -334,6 +334,24 @@ class Looper {
   }
 
   /**
+   * A clip of this track was launched in Live itself (Session view): from the
+   * current launch boundary it is the track's take, under the playback policy.
+   */
+  followLaunch(id, now, lengthBeats) {
+    const grid = this.gridBeats;
+    const start = grid > 0 ? Math.floor((now + EPSILON) / grid) * grid : now;
+    this.markPlaying(id, start, lengthBeats);
+  }
+
+  /** The track's clip was stopped in Live itself. */
+  followStop(id) {
+    const track = this.requireTrack(id);
+    if (track.state !== TrackState.PLAYING) return;
+    track.state = TrackState.STOPPED;
+    track.events = [];
+  }
+
+  /**
    * A clip launched while the transport was stopped (which starts it) is
    * playing since `start`: the playback policy applies from there.
    */

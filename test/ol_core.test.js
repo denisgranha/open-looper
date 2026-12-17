@@ -616,3 +616,20 @@ test("describePlayback summarises the playback policy", () => {
   assert.equal(describePlayback(normalizeTrackSettings({ playbackMode: "bars", playbackBars: 8 })), "8 bars");
   assert.equal(describePlayback(normalizeTrackSettings({ playbackMode: "untilBar", playbackUntilBar: 17 })), "Until bar 17");
 });
+
+test("clips launched and stopped in Live are followed", () => {
+  const looper = new Looper({ signature: FOUR_FOUR, quantization: ONE_BAR });
+  looper.upsertTrack("gtr", { playbackMode: "bars", playbackBars: 2 });
+  looper.start(0);
+  looper.followLaunch("gtr", 4.03, 16); // a 4-bar clip launched on the bar at 4
+  let snapshot = looper.snapshot("gtr");
+  assert.equal(snapshot.state, TrackState.PLAYING);
+  assert.equal(snapshot.takeStart, 4);
+  assert.deepEqual(run(looper, 4.25, 13).map((a) => [a.type, a.at]), [[ActionType.STOP, 8]], "2 bars from its launch");
+
+  looper.followLaunch("gtr", 16.01, 16);
+  looper.followStop("gtr"); // stopped from Live's Session view
+  snapshot = looper.snapshot("gtr");
+  assert.equal(snapshot.state, TrackState.STOPPED);
+  assert.deepEqual(run(looper, 16.25, 30), [], "the policy's stop is dropped");
+});

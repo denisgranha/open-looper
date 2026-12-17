@@ -29,6 +29,8 @@ let trackApi = null;
 let devicePatcher = null;
 /** Command -> LiveAPI of its button parameter (rec, playstop). */
 let buttonParameters = {};
+/** Live ids of this device's parameters, sent to the master (see findDeviceParameterIds). */
+let deviceParameterIds = [];
 const settings = Object.assign({}, core.DEFAULT_TRACK_SETTINGS);
 let lastState = null;
 /** Whether a master has accepted this track's registration. */
@@ -48,6 +50,7 @@ function init() {
   trackId = String(trackApi.id);
   settings.name = trackApi.get("name")[0];
   buttonParameters = findButtonParameters();
+  deviceParameterIds = findDeviceParameterIds();
   for (const key of Object.keys(core.DEFAULT_TRACK_SETTINGS)) {
     const box = this.patcher.getnamed(key);
     if (box) applySetting(key, box.getvalueof());
@@ -192,8 +195,21 @@ function register() {
   const message = ["register", trackId];
   for (const [key, value] of Object.entries(settings)) message.push(key, value);
   outlet(OUTLET_MASTER, message);
-  const ids = Object.values(buttonParameters).map((parameter) => parameter.id);
-  outlet(OUTLET_MASTER, ["buttons", trackId, ...ids]);
+  outlet(OUTLET_MASTER, ["parameters", trackId, ...deviceParameterIds]);
+}
+
+/**
+ * Every parameter of this device but "Device On": buttons and settings. None of
+ * them is meant as clip automation, so the master removes their envelopes from takes.
+ */
+function findDeviceParameterIds() {
+  const list = new LiveAPI("this_device").get("parameters");
+  const ids = [];
+  for (let i = 0; i + 1 < list.length; i += 2) {
+    if (list[i] !== "id") continue;
+    if (new LiveAPI(`id ${list[i + 1]}`).get("name")[0] !== "Device On") ids.push(list[i + 1]);
+  }
+  return ids;
 }
 
 /** The REC and PLAY/STOP parameters, found by name among this device's parameters. */

@@ -84,10 +84,17 @@ Every button and setting is a Live parameter: map them to your controller with
 | REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
 | PLAY/STOP (track) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 
-Being mappable, the buttons are also automatable: with Live's *Automation Arm*
-on, a press made while a track records ends up in the take as clip automation.
-The looper ignores presses that come from clip automation and removes those
-envelopes from every take, so a loop never presses a button on its own.
+Being mappable, the buttons and settings are also automatable: with Live's
+*Automation Arm* on, a change made while a track records ends up in the take as
+clip automation. The looper ignores button presses that come from clip
+automation and removes its own envelopes from every take (other devices' are
+kept), so a loop never presses a button or changes a setting on its own.
+
+### Going back to an earlier take
+
+Launch any clip of the track from Live's Session view: the looper follows it.
+It becomes the track's take (PLAY/STOP relaunches it), the playback policy
+applies from its launch, and stopping it in Live stops the track.
 
 Every command and every action the looper sends to Live is written to the Max
 Console (*Open Looper: …*), which helps to tell what happened when something
