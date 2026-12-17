@@ -685,7 +685,11 @@ function describeTrack(snapshot, settings, now, barLength) {
   const labels = {
     [TrackState.EMPTY]: () => describePlan(settings),
     [TrackState.RECORD_QUEUED]: () => `QUEUED bar ${toBar(snapshot.takeStart)}`,
-    [TrackState.RECORDING]: () => `REC ${loopPosition()}`,
+    // A free take that REC already closed shows where its loop starts, so a second press is not needed.
+    [TrackState.RECORDING]: () =>
+      settings.recordMode === "free" && snapshot.takeLength !== null
+        ? `REC ${elapsedBars()} > LOOP bar ${toBar(snapshot.takeStart + snapshot.takeLength)}`
+        : `REC ${loopPosition()}`,
     [TrackState.PLAYING]: () => `PLAY ${loopPosition()}`,
     [TrackState.STOP_QUEUED]: () => `STOP bar ${toBar(snapshot.nextEventAt)}`,
     [TrackState.STOPPED]: () => "STOPPED",

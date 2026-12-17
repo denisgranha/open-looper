@@ -436,6 +436,11 @@ test("describeTrack labels", async (t) => {
     const free = snapshot({ state: TrackState.RECORDING, takeStart: 4, takeLength: null });
     assert.equal(describeTrack(free, normalizeTrackSettings({}), 13, 4), "REC 3");
   });
+
+  await t.test("a closed free recording shows the bar its loop starts", () => {
+    const closing = snapshot({ state: TrackState.RECORDING, takeStart: 4, takeLength: 12 });
+    assert.equal(describeTrack(closing, normalizeTrackSettings({}), 13, 4), "REC 3 > LOOP bar 5");
+  });
 });
 
 test("describePlan shows what a track does when the plan starts", () => {
