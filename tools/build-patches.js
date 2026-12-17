@@ -24,8 +24,24 @@ const TICK_MS = 20;
 const START_MODE_LABELS = { manual: "Manual", bar: "At bar" };
 const PLAYBACK_MODE_LABELS = { loop: "Loop", bars: "Bars", untilBar: "Until bar" };
 /** Button symbols (live.text in button mode) and the colour of REC's. */
-const SYMBOLS = { play: "\u25B6", stop: "\u25A0", record: "\u25CF", playStop: "\u25B6/\u25A0" };
-const RECORD_RED = [0.94, 0.27, 0.24, 1];
+/** Values of the panel object's "shape" attribute. */
+const PANEL_SHAPES = { rectangle: 0, circle: 1, triangle: 2 };
+const RED = [0.94, 0.27, 0.24, 1];
+const GREEN = [0.36, 0.8, 0.4, 1];
+const LIGHT = [0.85, 0.85, 0.85, 1];
+/**
+ * Icons of the command buttons, as shapes in a row. Every shape is drawn in an
+ * ICON_SIZE box, so all icons have the same height; `inset` shrinks a shape
+ * that looks bigger than the others at the same size (a filled square).
+ */
+const ICON_SIZE = 16;
+const ICON_GAP = 2;
+const ICONS = {
+  play: [{ shape: "triangle", color: GREEN }],
+  stop: [{ shape: "rectangle", color: LIGHT, inset: 1 }],
+  record: [{ shape: "circle", color: RED }],
+  playStop: [{ shape: "triangle", color: GREEN }, { text: "/", color: LIGHT, width: 6 }, { shape: "rectangle", color: LIGHT, inset: 1 }],
+};
 /** Height of a Live device, and of each row of the master's track overview. */
 const DEVICE_HEIGHT = 169;
 const OVERVIEW_ROW_HEIGHT = 16;
@@ -150,26 +166,71 @@ class PatchBuilder {
     );
   }
 
+  /** A flat shape that ignores clicks: one of PANEL_SHAPES, filled with `color`. */
+  shape(kind, presentationRect, color) {
+    return this.add(
+      "panel",
+      Object.assign(
+        {
+          numinlets: 1,
+          shape: PANEL_SHAPES[kind],
+          rounded: 0,
+          border: 0,
+          shadow: 0,
+          ignoreclick: 1,
+          bgfillcolor: color,
+          bgfillcolor_type: "color",
+          bgfillcolor_color: color,
+        },
+        // A triangle pointing right: base on the left, tip at the vertical centre.
+        kind === "triangle" ? { horizontal_direction: 0, vertical_direction: 1 } : {},
+        presented(presentationRect)
+      )
+    );
+  }
+
   /**
-   * A command button showing a symbol (live.text in button mode). Like
-   * the other controls it is a Live parameter, so it can be MIDI mapped.
+   * A command button drawn as an icon (see ICONS). The icon is made of flat
+   * shapes; on top of it, a transparent live.text in button mode takes the
+   * clicks. Like the other controls it is a Live parameter, so it can be MIDI mapped.
    */
-  symbolButton(varname, longname, symbol, presentationRect, color) {
+  iconButton(varname, longname, icon, presentationRect) {
+    const [x, y, width, height] = presentationRect;
+    const top = y + (height - ICON_SIZE) / 2;
+    const parts = ICONS[icon];
+    const iconsWidth = parts.reduce((total, part) => total + (part.width || ICON_SIZE), 0) + ICON_GAP * (parts.length - 1);
+    let left = x + (width - iconsWidth) / 2;
+    for (const part of parts) {
+      const partWidth = part.width || ICON_SIZE;
+      if (part.shape) {
+        const inset = part.inset || 0;
+        this.shape(part.shape, [left + inset, top + inset, partWidth - 2 * inset, ICON_SIZE - 2 * inset], part.color);
+      } else {
+        this.add("comment", Object.assign({ text: part.text, numinlets: 1, fontsize: 14, textcolor: part.color, ignoreclick: 1 }, presented([left - 2, top - 2, partWidth + 4, ICON_SIZE + 4])));
+      }
+      left += partWidth + ICON_GAP;
+    }
+    const clear = [0, 0, 0, 0];
     return this.add(
       "live.text",
       Object.assign(
         {
           varname,
-          text: symbol,
-          texton: symbol,
+          text: "",
+          texton: "",
           mode: 0,
-          fontsize: 16,
+          rounded: 0,
+          bgcolor: clear,
+          bgoncolor: clear,
+          activebgcolor: clear,
+          activebgoncolor: clear,
+          bordercolor: clear,
+          focusbordercolor: clear,
           numoutlets: 2,
           outlettype: ["", ""],
           parameter_enable: 1,
           saved_attribute_attributes: parameter(longname, { parameter_type: 2, parameter_enum: ["off", "on"] }),
         },
-        color ? { textcolor: color, activetextcolor: color } : {},
         presented(presentationRect)
       )
     );
@@ -276,9 +337,9 @@ function buildMaster() {
   p.connect(script, status, 1);
 
   p.comment("PLAY ALL", [8, 36, 60, 18]);
-  p.trigger(p.symbolButton("playall", "Play All", SYMBOLS.play, [8, 54, 40, 40]), "playall", script);
+  p.trigger(p.iconButton("playall", "Play All", "play", [8, 54, 40, 40]), "playall", script);
   p.comment("STOP ALL", [68, 36, 60, 18]);
-  p.trigger(p.symbolButton("stopall", "Stop All", SYMBOLS.stop, [68, 54, 40, 40]), "stopall", script);
+  p.trigger(p.iconButton("stopall", "Stop All", "stop", [68, 54, 40, 40]), "stopall", script);
 
   p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [8, 104, 18, 18]), "disarmafterrecord", script);
   p.comment("Disarm after rec", [28, 103, 120, 18]);
@@ -321,9 +382,9 @@ function buildTrack() {
 
   p.comment("REC", [8, 38, 50, 18]);
   const { TRACK_BUTTONS } = core;
-  p.trigger(p.symbolButton("rec", TRACK_BUTTONS.rec, SYMBOLS.record, [8, 56, 40, 40], RECORD_RED), "rec", script);
+  p.trigger(p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40]), "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.trigger(p.symbolButton("playstop", TRACK_BUTTONS.playstop, SYMBOLS.playStop, [64, 56, 56, 40]), "playstop", script);
+  p.trigger(p.iconButton("playstop", TRACK_BUTTONS.playstop, "playStop", [64, 56, 56, 40]), "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

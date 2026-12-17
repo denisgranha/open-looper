@@ -35,6 +35,7 @@ for (const [fileName, build] of Object.entries(DEVICES)) {
       "comment",
       "live.comment",
       "live.text",
+      "panel",
       "live.toggle",
       "live.menu",
       "live.numbox",
@@ -95,5 +96,28 @@ test("every command button sends its command once per press", () => {
       const [filter] = from(button.id);
       assert.equal(filter.text, "route bang", `${button.varname} must drop the release`);
     }
+  }
+});
+
+test("every command button has its icon underneath, all icons about the same height", () => {
+  for (const build of Object.values(DEVICES)) {
+    const boxes = build().patcher.boxes.map(({ box }) => box);
+    const heights = new Set();
+    boxes.forEach((button, index) => {
+      if (button.maxclass !== "live.text") return;
+      const [x, y, width, height] = button.presentation_rect;
+      const shapes = boxes.slice(0, index).filter((box) => {
+        if (box.maxclass !== "panel") return false;
+        const [sx, sy, sw, sh] = box.presentation_rect;
+        return sx >= x && sy >= y && sx + sw <= x + width && sy + sh <= y + height;
+      });
+      assert.ok(shapes.length > 0, `${button.varname} has no icon under it`);
+      assert.ok(shapes.every((shape) => shape.ignoreclick === 1), "icons must let clicks through to the button");
+      const tops = shapes.map((shape) => shape.presentation_rect[1]);
+      const bottoms = shapes.map((shape) => shape.presentation_rect[1] + shape.presentation_rect[3]);
+      heights.add(Math.max(...bottoms) - Math.min(...tops));
+    });
+    // A filled square is drawn slightly smaller on purpose, so it does not look bigger than the rest.
+    assert.ok(Math.max(...heights) - Math.min(...heights) <= 2, `icon heights differ: ${[...heights].join(", ")}`);
   }
 });

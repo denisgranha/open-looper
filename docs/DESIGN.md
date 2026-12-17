@@ -12,7 +12,7 @@
 | Latencia / monitorización | Las gestiona Live. |
 | Persistencia | Los clips quedan en el set de Live. Cada toma va a un clip slot vacío nuevo (si no hay, se crea una escena), así que regrabar no destruye nada. |
 | Reproducción | Configurable por pista: `loop` (por defecto), `bars` (suena N compases y para) o `untilBar` (para al empezar el compás X). |
-| Control | Botones globales (PLAY ALL, STOP ALL) más REC y PLAY/STOP por pista. Son `live.text` en modo botón con un símbolo (▶, ■, ●); un `[route bang]` + `[sel 0]` descarta la suelta para que cada pulsación mande un solo comando. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
+| Control | Botones globales (PLAY ALL, STOP ALL) más REC y PLAY/STOP por pista. El icono se dibuja con `panel` (círculo, triángulo, cuadrado) del mismo tamaño, y encima va un `live.text` transparente en modo botón que recibe los clics; un `[route bang]` + `[sel 0]` descarta la suelta para que cada pulsación mande un solo comando. Todos son parámetros mapeables con MIDI Map. El mute es el de la pista de Live. |
 | Vista general | El propio device maestro muestra una tabla de solo lectura (comentarios con `varname`, que el script reescribe con `set`): una fila por pista con su estado y sus ajustes, hasta 9 pistas por la altura fija de un device. Solo se reescriben las celdas que cambian. |
 
 ## Cómo funciona el reloj
