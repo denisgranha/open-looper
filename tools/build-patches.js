@@ -23,28 +23,19 @@ const TICK_MS = 20;
 
 const START_MODE_LABELS = { manual: "Manual", bar: "At bar" };
 const PLAYBACK_MODE_LABELS = { loop: "Loop", bars: "Bars", untilBar: "Until bar" };
-/** Button symbols (live.text in button mode) and the colour of REC's. */
 /** Values of the panel object's "shape" attribute. */
 const PANEL_SHAPES = { rectangle: 0, circle: 1, triangle: 2 };
-const RED = [0.94, 0.27, 0.24, 1];
-const GREEN = [0.36, 0.8, 0.4, 1];
-const LIGHT = [0.85, 0.85, 0.85, 1];
 /**
- * Icons of the command buttons: shapes drawn in an ICON_SIZE box, so every
- * icon has the same size. `inset` shrinks a shape (a filled square looks
- * bigger than a circle of the same size).
+ * Icons of the command buttons (colours in core.ICON_COLORS): shapes drawn in
+ * an ICON_SIZE box, so every icon has the same size. `inset` shrinks a shape
+ * (a filled square looks bigger than a circle of the same size).
  */
 const ICON_SIZE = 16;
 const ICONS = {
-  play: [{ shape: "triangle", color: GREEN }],
-  stop: [{ shape: "rectangle", color: LIGHT, inset: 1 }],
-  record: [{ shape: "circle", color: RED }],
+  play: { shape: "triangle" },
+  stop: { shape: "rectangle", inset: 1 },
+  record: { shape: "circle" },
 };
-/** PLAY/STOP shows play, or stop while pressing it would stop the track (see ol_track.js). */
-const PLAY_STOP_ICONS = { playStopIconPlay: "play", playStopIconStop: "stop" };
-/** On every press the icon flashes in a lighter colour for this long, as feedback. */
-const FLASH_MS = 150;
-const FLASH_LIGHTEN = 0.55;
 const CLEAR = [0, 0, 0, 0];
 /** Height of a Live device, and of each row of the master's track overview. */
 const DEVICE_HEIGHT = 169;
@@ -199,26 +190,24 @@ class PatchBuilder {
   }
 
   /**
-   * A command button drawn as an icon (see ICONS) that sends `command` to the
-   * script on every press. The icon is made of flat shapes; on top of it, a
-   * fully transparent live.text in button mode takes the clicks. Each press
-   * (clicked or MIDI mapped) flashes the icon itself in a lighter colour. Like
-   * the other controls it is a Live parameter, so it can be MIDI mapped.
+   * A command button drawn as an icon that sends `command` to the script on
+   * every press. The icon is a flat shape; on top of it, a fully transparent
+   * live.text in button mode takes the clicks. The script lights the icon on
+   * each press and makes it blink while the command waits for the launch
+   * boundary. Like the other controls it is a Live parameter, so it can be MIDI mapped.
    *
-   * `icon` is an ICONS name or, for a button whose icon changes, a map of
-   * varname -> ICONS name: the script shows one of them, the first at load.
+   * `icons` are ICONS names: the first is shown at load; the script switches
+   * between them (PLAY/STOP shows play or stop). Each shape's varname is
+   * core.iconVarname(varname, icon).
    */
-  iconButton(varname, longname, icon, presentationRect, command, script) {
+  iconButton(varname, longname, icons, presentationRect, command, script) {
     const [x, y, width, height] = presentationRect;
     const left = x + (width - ICON_SIZE) / 2;
     const top = y + (height - ICON_SIZE) / 2;
-    const variants = typeof icon === "string" ? [[undefined, icon]] : Object.entries(icon);
-    const shapes = [];
-    variants.forEach(([shapeVarname, name], index) => {
-      for (const { shape, color, inset = 0 } of ICONS[name]) {
-        const rect = [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset];
-        shapes.push({ id: this.shape(shape, rect, color, { varname: shapeVarname, hidden: index > 0 }), color });
-      }
+    icons.forEach((icon, index) => {
+      const { shape, inset = 0 } = ICONS[icon];
+      const rect = [left + inset, top + inset, ICON_SIZE - 2 * inset, ICON_SIZE - 2 * inset];
+      this.shape(shape, rect, core.iconColor(icon, false), { varname: core.iconVarname(varname, icon), hidden: index > 0 });
     });
     const button = this.add(
       "live.text",
@@ -228,7 +217,7 @@ class PatchBuilder {
           text: "",
           texton: "",
           mode: 0,
-          // Fully transparent in every state: the feedback is the icon's flash.
+          // Fully transparent in every state: the feedback is the icon itself.
           bgcolor: CLEAR,
           activebgcolor: CLEAR,
           bgoncolor: CLEAR,
@@ -243,22 +232,7 @@ class PatchBuilder {
         presented(presentationRect)
       )
     );
-    const press = this.trigger(button, command, script);
-
-    // Flash: lighter colour now, the icon's own colour FLASH_MS later.
-    const flash = this.object("t b b", 1, 2);
-    const restore = this.object(`delay ${FLASH_MS}`, 2, 1);
-    this.connect(press, flash);
-    this.connect(flash, restore, 0);
-    for (const { id, color } of shapes) {
-      const lighter = color.slice(0, 3).map((value) => round(value + (1 - value) * FLASH_LIGHTEN)).concat(color[3]);
-      const on = this.message(`bgfillcolor ${lighter.join(" ")}`);
-      const off = this.message(`bgfillcolor ${color.join(" ")}`);
-      this.connect(flash, on, 1);
-      this.connect(restore, off);
-      this.connect(on, id);
-      this.connect(off, id);
-    }
+    this.trigger(button, command, script);
     return button;
   }
 
@@ -315,11 +289,6 @@ class PatchBuilder {
   }
 }
 
-/** Colour components with 3 decimals, so the generated patch stays readable. */
-function round(value) {
-  return Math.round(value * 1000) / 1000;
-}
-
 function presented(rect) {
   return rect ? { presentation: 1, presentation_rect: rect } : {};
 }
@@ -369,9 +338,9 @@ function buildMaster() {
   p.connect(script, status, 1);
 
   p.comment("PLAY ALL", [8, 36, 60, 18]);
-  p.iconButton("playall", "Play All", "play", [8, 54, 40, 40], "playall", script);
+  p.iconButton("playall", "Play All", ["play"], [8, 54, 40, 40], "playall", script);
   p.comment("STOP ALL", [68, 36, 60, 18]);
-  p.iconButton("stopall", "Stop All", "stop", [68, 54, 40, 40], "stopall", script);
+  p.iconButton("stopall", "Stop All", ["stop"], [68, 54, 40, 40], "stopall", script);
 
   p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [8, 104, 18, 18]), "disarmafterrecord", script);
   p.comment("Disarm after rec", [28, 103, 120, 18]);
@@ -414,9 +383,9 @@ function buildTrack() {
 
   p.comment("REC", [8, 38, 50, 18]);
   const { TRACK_BUTTONS } = core;
-  p.iconButton("rec", TRACK_BUTTONS.rec, "record", [8, 56, 40, 40], "rec", script);
+  p.iconButton("rec", TRACK_BUTTONS.rec, ["record"], [8, 56, 40, 40], "rec", script);
   p.comment("PLAY/STOP", [64, 38, 60, 18]);
-  p.iconButton("playstop", TRACK_BUTTONS.playstop, PLAY_STOP_ICONS, [64, 56, 40, 40], "playstop", script);
+  p.iconButton("playstop", TRACK_BUTTONS.playstop, ["play", "stop"], [64, 56, 40, 40], "playstop", script);
 
   const d = core.DEFAULT_TRACK_SETTINGS;
   const setting = (control, key) => p.forward(control, `setting ${key}`, script);

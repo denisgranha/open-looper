@@ -24,6 +24,11 @@ const {
   overviewCells,
   OVERVIEW_COLUMNS,
   OVERVIEW_ROWS,
+  iconLit,
+  iconColor,
+  playStopIcon,
+  trackPendingButtons,
+  ButtonIcons,
 } = require("../src/ol_core.js");
 
 const FOUR_FOUR = { numerator: 4, denominator: 4 };
@@ -636,4 +641,48 @@ test("describeRecording", () => {
   assert.equal(describeRecording(normalizeTrackSettings({})), "Free");
   assert.equal(describeRecording(normalizeTrackSettings(planned({ lengthBars: 2 }))), "Manual, 2 bars");
   assert.equal(describeRecording(normalizeTrackSettings(planned({ startMode: "bar", startBar: 9 }))), "Bar 9, 4 bars");
+});
+
+test("icons blink on the first half of each beat while their command waits", () => {
+  assert.equal(iconLit(true, 4.25, false), true);
+  assert.equal(iconLit(true, 4.75, false), false);
+  assert.equal(iconLit(false, 4.25, false), false, "nothing waits");
+  assert.equal(iconLit(true, null, false), false, "transport stopped");
+  assert.equal(iconLit(false, null, true), true, "a press flash lights it anyway");
+  assert.notDeepEqual(iconColor("record", true), iconColor("record", false));
+});
+
+test("PLAY/STOP shows what a press would do, and stop while a stop waits", () => {
+  assert.equal(playStopIcon(null), "play");
+  assert.equal(playStopIcon(TrackState.STOPPED), "play");
+  assert.equal(playStopIcon(TrackState.PLAY_QUEUED), "play");
+  assert.equal(playStopIcon(TrackState.PLAYING), "stop");
+  assert.equal(playStopIcon(TrackState.RECORDING), "stop");
+  assert.equal(playStopIcon(TrackState.STOP_QUEUED), "stop");
+});
+
+test("track buttons wait while their command is queued", () => {
+  const free = normalizeTrackSettings({});
+  const snapshot = (state, takeLength = null) => ({ state, takeStart: 0, takeLength, nextEventAt: null });
+  assert.deepEqual(trackPendingButtons(null, free), { rec: false, playstop: false });
+  assert.deepEqual(trackPendingButtons(snapshot(TrackState.RECORD_QUEUED), free), { rec: true, playstop: false });
+  assert.deepEqual(trackPendingButtons(snapshot(TrackState.RECORDING), free), { rec: false, playstop: false });
+  assert.equal(trackPendingButtons(snapshot(TrackState.RECORDING, 8), free).rec, true, "a closed free take waits for its loop");
+  assert.equal(trackPendingButtons(snapshot(TrackState.RECORDING, 8), normalizeTrackSettings(planned())).rec, false);
+  assert.equal(trackPendingButtons(snapshot(TrackState.PLAY_QUEUED), free).playstop, true);
+  assert.equal(trackPendingButtons(snapshot(TrackState.STOP_QUEUED), free).playstop, true);
+});
+
+test("ButtonIcons shows one icon and only sends changes", () => {
+  const boxes = {};
+  const box = (name) => (boxes[name] = boxes[name] || { hidden: 0, messages: [], message(...args) { this.messages.push(args); } });
+  const icons = new ButtonIcons(box);
+  icons.show("playstop", ["play", "stop"], "stop", false);
+  assert.equal(boxes.playstop_icon_play.hidden, 1);
+  assert.equal(boxes.playstop_icon_stop.hidden, 0);
+  assert.deepEqual(boxes.playstop_icon_stop.messages, [["bgfillcolor", ...iconColor("stop", false)]]);
+  icons.show("playstop", ["play", "stop"], "stop", false);
+  assert.equal(boxes.playstop_icon_stop.messages.length, 1, "no change, nothing sent");
+  icons.show("playstop", ["play", "stop"], "stop", true);
+  assert.deepEqual(boxes.playstop_icon_stop.messages[1], ["bgfillcolor", ...iconColor("stop", true)]);
 });

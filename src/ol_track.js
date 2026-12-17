@@ -35,6 +35,14 @@ let lastState = null;
 let connected = false;
 /** Whether the playback settings are greyed out (see updateLocks). */
 let playbackLocked = false;
+/** The REC and PLAY/STOP icons: shown, lit on a press, blinking while their command waits. */
+const icons = new core.ButtonIcons((name) => (devicePatcher ? devicePatcher.getnamed(name) : null));
+/** Plan position in beats from the last "time" message; null with the transport stopped. */
+let planBeat = null;
+/** Button -> Date.now() until which its press flash lasts. */
+const flashUntil = { rec: 0, playstop: 0 };
+/** Ends a press flash while no "time" messages arrive (transport stopped). */
+const flashEnd = new Task(updateIcons);
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -54,6 +62,7 @@ function init() {
     if (box) applySetting(key, box.getvalueof());
   }
   updateLayout();
+  updateIcons();
   register();
 }
 
@@ -111,18 +120,20 @@ function registered(id) {
 /** The transport stopped: the next play starts the plan again. */
 function stopped() {
   lastState = null;
+  planBeat = null;
   showPlan();
   updateLocks();
-  updatePlayStopIcon();
+  updateIcons();
 }
 
 /** The master device was removed. */
 function bye() {
   connected = false;
   lastState = null;
+  planBeat = null;
   outlet(OUTLET_DISPLAY, "set", "Waiting for master...");
   updateLocks();
-  updatePlayStopIcon();
+  updateIcons();
 }
 
 function state(id, trackState, takeStart, takeLength, nextEventAt) {
@@ -135,7 +146,7 @@ function state(id, trackState, takeStart, takeLength, nextEventAt) {
     nextEventAt: orNull(nextEventAt),
   };
   updateLocks();
-  updatePlayStopIcon();
+  updateIcons();
 }
 
 /**
@@ -149,18 +160,31 @@ function updateLocks() {
   updateLayout();
 }
 
-/** PLAY/STOP shows the stop icon while pressing it would stop the track, play otherwise. */
-function updatePlayStopIcon() {
-  if (!devicePatcher) return;
-  const stops = Boolean(lastState) && core.PLAY_STOP_STOPS_STATES.includes(lastState.state);
-  const play = devicePatcher.getnamed("playStopIconPlay");
-  const stop = devicePatcher.getnamed("playStopIconStop");
-  if (play) play.hidden = stops;
-  if (stop) stop.hidden = !stops;
+/**
+ * REC and PLAY/STOP icons. PLAY/STOP shows stop while a press would stop the
+ * track (or a stop is queued) and play otherwise. An icon is lit for a moment
+ * after each press, and blinks in time with the beat while its command waits
+ * for the launch boundary.
+ */
+function updateIcons() {
+  const nowMs = Date.now();
+  const pending = core.trackPendingButtons(lastState, settings);
+  const state = lastState ? lastState.state : null;
+  icons.show("rec", ["record"], "record", core.iconLit(pending.rec, planBeat, flashUntil.rec > nowMs));
+  icons.show("playstop", ["play", "stop"], core.playStopIcon(state), core.iconLit(pending.playstop, planBeat, flashUntil.playstop > nowMs));
+}
+
+/** Lights a button's icon for a moment, as feedback that it was pressed. */
+function flash(button) {
+  flashUntil[button] = Date.now() + core.ICON_FLASH_MS;
+  updateIcons();
+  flashEnd.schedule(core.ICON_FLASH_MS + 10);
 }
 
 function time(now, barLength) {
+  planBeat = now;
   if (lastState) outlet(OUTLET_DISPLAY, "set", core.describeTrack(lastState, settings, now, barLength));
+  updateIcons();
 }
 
 // ---------------------------------------------------------------------------
@@ -262,5 +286,6 @@ function sendCommand(command) {
     post(`Open Looper: ${settings.name}: ${command} ignored, it came from clip automation\n`);
     return;
   }
+  if (command in flashUntil) flash(command);
   outlet(OUTLET_MASTER, command, trackId);
 }

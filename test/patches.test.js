@@ -5,7 +5,15 @@ const assert = require("node:assert/strict");
 const fs = require("node:fs");
 const path = require("node:path");
 const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
-const { CONDITIONAL_SETTINGS, TRACK_BUTTONS, OVERVIEW_COLUMNS, OVERVIEW_ROWS, overviewCellName } = require("../src/ol_core.js");
+const {
+  CONDITIONAL_SETTINGS,
+  TRACK_BUTTONS,
+  OVERVIEW_COLUMNS,
+  OVERVIEW_ROWS,
+  overviewCellName,
+  iconVarname,
+  iconColor,
+} = require("../src/ol_core.js");
 
 /** The device's patcher and every subpatcher in it. */
 function patchers(patcher) {
@@ -125,23 +133,22 @@ test("every command button has its icon underneath, all icons about the same hei
 
 test("PLAY/STOP has a play and a stop icon the track script switches, play first", () => {
   const boxes = DEVICES["OpenLooperTrack.maxpat"]().patcher.boxes.map(({ box }) => box);
-  const play = boxes.filter((box) => box.varname === "playStopIconPlay");
-  const stop = boxes.filter((box) => box.varname === "playStopIconStop");
+  const play = boxes.filter((box) => box.varname === iconVarname("playstop", "play"));
+  const stop = boxes.filter((box) => box.varname === iconVarname("playstop", "stop"));
   assert.ok(play.length > 0 && stop.length > 0);
   assert.ok(play.every((box) => !box.hidden) && stop.every((box) => box.hidden === 1));
 });
 
-test("every press flashes the icon's own shapes, then restores their colour", () => {
+test("every icon shape has the varname and colour the scripts use", () => {
   for (const build of Object.values(DEVICES)) {
-    const { boxes, lines } = build().patcher;
-    const byId = new Map(boxes.map(({ box }) => [box.id, box]));
-    const into = (id) => lines.filter(({ patchline }) => patchline.destination[0] === id).map(({ patchline }) => byId.get(patchline.source[0]));
-    for (const shape of boxes.map(({ box }) => box).filter((box) => box.maxclass === "panel")) {
-      const colours = into(shape.id).map((message) => message.text);
-      assert.equal(colours.length, 2, `${shape.id} needs a flash and a restore message`);
-      assert.ok(colours.includes(`bgfillcolor ${shape.bgfillcolor.join(" ")}`), `${shape.id} is not restored to its colour`);
+    const boxes = build().patcher.boxes.map(({ box }) => box);
+    for (const shape of boxes.filter((box) => box.maxclass === "panel")) {
+      const match = /^(\w+)_icon_(\w+)$/.exec(shape.varname || "");
+      assert.ok(match, `${shape.id} has no icon varname`);
+      assert.deepEqual(shape.bgfillcolor, iconColor(match[2], false));
+      assert.ok(boxes.some((box) => box.maxclass === "live.text" && box.varname === match[1]), `no button ${match[1]}`);
     }
-    for (const button of boxes.map(({ box }) => box).filter((box) => box.maxclass === "live.text")) {
+    for (const button of boxes.filter((box) => box.maxclass === "live.text")) {
       assert.deepEqual(button.activebgoncolor, [0, 0, 0, 0], `${button.varname} must not draw its own highlight`);
     }
   }

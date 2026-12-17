@@ -56,6 +56,10 @@ let lastTickMs = null;
 const OVERVIEW_INTERVAL_MS = 200;
 let lastOverviewMs = 0;
 const overviewTexts = new Map();
+/** The PLAY ALL and STOP ALL icons: lit on a press, blinking while some track waits to play or stop. */
+let icons = null;
+/** Button -> Date.now() until which its press flash lasts. */
+const flashUntil = { playall: 0, stopall: 0 };
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -63,6 +67,7 @@ const overviewTexts = new Map();
 
 function init() {
   devicePatcher = this.patcher;
+  icons = new core.ButtonIcons((name) => devicePatcher.getnamed(name));
   post(`Open Looper Master ${core.BUILD}\n`);
   connect();
 }
@@ -108,6 +113,7 @@ function tick() {
     wasPlaying = false;
     status("Transport stopped");
     updateOverview(nowMs, null);
+    updateIcons(nowMs, null);
     return;
   }
   const now = songTime();
@@ -121,6 +127,27 @@ function tick() {
   for (const action of looper.tick(now, elapsedBeats)) execute(action);
   broadcast(now);
   updateOverview(nowMs, now);
+  updateIcons(nowMs, now);
+}
+
+/**
+ * PLAY ALL blinks in time with the beat while some track waits to start
+ * playing, STOP ALL while some track waits to stop. Both light up for a
+ * moment when pressed. `now` is null while the transport is stopped.
+ */
+function updateIcons(nowMs, now) {
+  if (!icons) return;
+  const states = looper.snapshots().map((snapshot) => snapshot.state);
+  const planBeat = now === null ? null : now - looper.origin;
+  const lit = (button, waitingState) =>
+    core.iconLit(now !== null && states.includes(waitingState), planBeat, flashUntil[button] > nowMs);
+  icons.show("playall", ["play"], "play", lit("playall", core.TrackState.PLAY_QUEUED));
+  icons.show("stopall", ["stop"], "stop", lit("stopall", core.TrackState.STOP_QUEUED));
+}
+
+/** Lights a button's icon for a moment, as feedback that it was pressed; tick turns it off. */
+function flash(button) {
+  flashUntil[button] = Date.now() + core.ICON_FLASH_MS;
 }
 
 /** Every play of the transport is a new run of the plan. */
@@ -228,6 +255,7 @@ function stop(trackId) {
 // ---------------------------------------------------------------------------
 
 function playall() {
+  flash("playall");
   if (song && !isPlaying()) {
     for (const id of liveTracks.keys()) launchWhileStopped(id);
     return;
@@ -238,6 +266,7 @@ function playall() {
 }
 
 function stopall() {
+  flash("stopall");
   if (!ensurePlaying()) return;
   looper.stopAll(songTime());
 }

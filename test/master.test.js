@@ -75,7 +75,7 @@ function fakeLive(trackNames) {
 
 /** Loads the master script in a sandbox; returns its functions and what it sent. */
 function loadMaster(live) {
-  const sent = { tracks: [], status: [], cells: new Map(), cellUpdates: [] };
+  const sent = { tracks: [], status: [], cells: new Map(), cellUpdates: [], icons: {} };
   const outlets = [sent.tracks, sent.status];
   const posts = [];
   const context = vm.createContext({
@@ -92,15 +92,20 @@ function loadMaster(live) {
   vm.runInContext(SOURCE, context, { filename: "ol_master.js" });
   // Overview cells are comments on the device that the script finds by varname.
   const patcher = {
-    getnamed: (name) =>
-      /^overview_/.test(name)
-        ? {
-            message: (selector, text) => {
-              sent.cells.set(name, text);
-              sent.cellUpdates.push([name, text]);
-            },
-          }
-        : null,
+    getnamed: (name) => {
+      if (/^overview_/.test(name)) {
+        return {
+          message: (selector, text) => {
+            sent.cells.set(name, text);
+            sent.cellUpdates.push([name, text]);
+          },
+        };
+      }
+      if (/_icon_/.test(name)) {
+        return (sent.icons[name] = sent.icons[name] || { hidden: 0, colors: [], message: (selector, ...color) => sent.icons[name].colors.push(color) });
+      }
+      return null;
+    },
   };
   context.init.call({ patcher });
   return { master: context, sent, posts };
@@ -169,4 +174,20 @@ test("the overview lists every track in Live's order with its settings", async (
   await afterOverviewInterval();
   tickAt(master, live, 0.5);
   assert.deepEqual(overviewRows(sent), [["Bass", "QUEUED bar 2", "Free", "8 bars"]]);
+});
+
+test("PLAY ALL lights up when pressed and goes back to its colour", async () => {
+  const live = fakeLive(["Bass"]);
+  const { master, sent } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass");
+  master.tick();
+  const colors = () => sent.icons[core.iconVarname("playall", "play")].colors.map((color) => Array.from(color));
+  assert.deepEqual(colors().at(-1), core.iconColor("play", false));
+
+  master.playall();
+  master.tick();
+  assert.deepEqual(colors().at(-1), core.iconColor("play", true));
+  await new Promise((resolve) => setTimeout(resolve, core.ICON_FLASH_MS + 20));
+  master.tick();
+  assert.deepEqual(colors().at(-1), core.iconColor("play", false));
 });

@@ -690,6 +690,83 @@ function describeTrack(snapshot, settings, now, barLength) {
   return labels[snapshot.state] ? labels[snapshot.state]() : snapshot.state;
 }
 
+// ---------------------------------------------------------------------------
+// Button icons
+// ---------------------------------------------------------------------------
+
+/** Colour of each icon (RGBA); a lit icon is this colour lightened by ICON_LIGHTEN. */
+const ICON_COLORS = Object.freeze({
+  record: Object.freeze([0.94, 0.27, 0.24, 1]),
+  play: Object.freeze([0.36, 0.8, 0.4, 1]),
+  stop: Object.freeze([0.85, 0.85, 0.85, 1]),
+});
+const ICON_LIGHTEN = 0.55;
+/** A press lights the icon this long, as feedback that it was pressed. */
+const ICON_FLASH_MS = 150;
+
+/** Varname of the shape(s) drawing `icon` on `button`, e.g. "rec_icon_record". */
+function iconVarname(button, icon) {
+  return `${button}_icon_${icon}`;
+}
+
+function iconColor(icon, lit) {
+  const color = ICON_COLORS[icon];
+  if (!lit) return color.slice();
+  return color.slice(0, 3).map((value) => Math.round((value + (1 - value) * ICON_LIGHTEN) * 1000) / 1000).concat(color[3]);
+}
+
+/**
+ * Whether an icon is lit: during a press flash, or while its command waits for
+ * the launch boundary, blinking on the first half of every beat. `planBeat` is
+ * the plan position in beats, or null with the transport stopped.
+ */
+function iconLit(pending, planBeat, flashing) {
+  if (flashing) return true;
+  if (!pending || planBeat === null) return false;
+  const phase = planBeat - Math.floor(planBeat);
+  return phase < 0.5;
+}
+
+/** PLAY/STOP shows stop while a press would stop the track or a stop is queued, play otherwise. */
+function playStopIcon(state) {
+  return PLAY_STOP_STOPS_STATES.includes(state) || state === TrackState.STOP_QUEUED ? "stop" : "play";
+}
+
+/** Which track buttons have a command waiting for the launch boundary (their icon blinks). */
+function trackPendingButtons(snapshot, settings) {
+  const state = snapshot ? snapshot.state : null;
+  const closingFreeTake = state === TrackState.RECORDING && settings.recordMode === "free" && snapshot.takeLength !== null;
+  return {
+    rec: state === TrackState.RECORD_QUEUED || closingFreeTake,
+    playstop: state === TrackState.PLAY_QUEUED || state === TrackState.STOP_QUEUED,
+  };
+}
+
+/**
+ * Shows one icon of a button (hiding the others) in its normal or lit colour.
+ * Only changes are sent to Max. `findBox(varname)` returns the Max object.
+ */
+class ButtonIcons {
+  constructor(findBox) {
+    this.findBox = findBox;
+    /** varname -> "hidden" | "normal" | "lit" */
+    this.shown = new Map();
+  }
+
+  show(button, icons, icon, lit) {
+    for (const each of icons) {
+      const name = iconVarname(button, each);
+      const wanted = each !== icon ? "hidden" : lit ? "lit" : "normal";
+      if (this.shown.get(name) === wanted) continue;
+      const box = this.findBox(name);
+      if (!box) continue;
+      this.shown.set(name, wanted);
+      box.hidden = wanted === "hidden" ? 1 : 0;
+      if (wanted !== "hidden") box.message("bgfillcolor", ...iconColor(each, wanted === "lit"));
+    }
+  }
+}
+
 /**
  * The track overview shown on the master device: a header and OVERVIEW_ROWS
  * rows of OVERVIEW_COLUMNS. Each column has a width in pixels and the number of
@@ -763,6 +840,14 @@ module.exports = {
   describePlayback,
   describeRecording,
   describeTrack,
+  ICON_COLORS,
+  ICON_FLASH_MS,
+  iconVarname,
+  iconColor,
+  iconLit,
+  playStopIcon,
+  trackPendingButtons,
+  ButtonIcons,
   OVERVIEW_COLUMNS,
   OVERVIEW_ROWS,
   overviewCellName,
