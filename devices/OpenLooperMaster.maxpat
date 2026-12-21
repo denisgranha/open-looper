@@ -662,7 +662,7 @@
 							],
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
-								1
+								0
 							]
 						}
 					},

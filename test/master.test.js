@@ -191,3 +191,99 @@ test("PLAY ALL lights up when pressed and goes back to its colour", async () => 
   master.tick();
   assert.deepEqual(colors().at(-1), core.iconColor("play", false));
 });
+
+/** Records the launch quantization Live had at each fire of these slots. */
+function watchFires(live, trackIndexes) {
+  const fires = [];
+  for (const index of trackIndexes) {
+    const slots = live.tracks[index].properties.clip_slots.filter((value) => value !== "id");
+    for (const slotId of slots) {
+      const slot = new live.LiveAPI(`id ${slotId}`).object;
+      slot.calls.fire = (...args) => fires.push({ path: slot.path, args, quantization: live.song.properties.clip_trigger_quantization });
+    }
+  }
+  return fires;
+}
+
+/** Gives a track a clip in its first slot. */
+function addClip(live, trackIndex, lengthBeats) {
+  const slotId = live.tracks[trackIndex].properties.clip_slots[1];
+  new live.LiveAPI(`id ${slotId}`).object.properties.has_clip = 1;
+  new live.LiveAPI(`live_set tracks ${trackIndex} clip_slots 0 clip`).object.properties.length = lengthBeats;
+  new live.LiveAPI(`live_set tracks ${trackIndex} clip_slots 0 clip`).object.properties.looping = 1;
+}
+
+test("REC with the transport stopped launches the recording and tracks at bar 1 together", () => {
+  const live = fakeLive(["Bass", "Drums"]);
+  const { master, sent } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass");
+  master.register(live.tracks[1].id, "name", "Drums", "recordMode", "planned", "startMode", "bar", "startBar", 1, "lengthBars", 2);
+  const fires = watchFires(live, [0, 1]);
+  live.song.properties.current_song_time = 13.5;
+  master.tick();
+
+  master.rec(live.tracks[0].id);
+  // The transport starts on the bar line; quantization is off while both are fired, then restored.
+  assert.equal(live.song.properties.current_song_time, 12);
+  assert.deepEqual(fires.map((fire) => [fire.path, fire.args, fire.quantization]), [
+    ["live_set tracks 0 clip_slots 0", [], 0],
+    ["live_set tracks 1 clip_slots 0", [8], 0],
+  ]);
+  assert.equal(live.song.properties.clip_trigger_quantization, ONE_BAR);
+  assert.equal(live.tracks[0].properties.arm, 1);
+
+  // Live started the transport: both tracks are recording from bar 1, and nothing is fired again.
+  live.song.properties.is_playing = 1;
+  tickAt(master, live, 12.02);
+  const states = sent.tracks.filter((message) => message[0] === "state").map((message) => [message[2], message[3]]);
+  assert.deepEqual(states, [
+    ["recording", 0],
+    ["recording", 0],
+  ]);
+  for (let beat = 12.25; beat <= 19; beat += 0.25) tickAt(master, live, beat);
+  assert.equal(fires.length, 2);
+});
+
+test("PLAY ALL with the transport stopped fires every clip with quantization off", () => {
+  const live = fakeLive(["Bass", "Keys"]);
+  const { master } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass");
+  master.register(live.tracks[1].id, "name", "Keys");
+  addClip(live, 0, 8);
+  addClip(live, 1, 16);
+  const fires = watchFires(live, [0, 1]);
+  master.tick();
+  master.playall();
+  assert.deepEqual(fires.map((fire) => [fire.path, fire.quantization]), [
+    ["live_set tracks 0 clip_slots 0", 0],
+    ["live_set tracks 1 clip_slots 0", 0],
+  ]);
+  assert.equal(live.song.properties.clip_trigger_quantization, ONE_BAR);
+});
+
+test("a clip launched in Live before play keeps its track from recording at its bar", () => {
+  const live = fakeLive(["Bass"]);
+  const { master, posts } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass", "recordMode", "planned", "startMode", "bar", "startBar", 2);
+  addClip(live, 0, 8);
+  const fires = watchFires(live, [0]);
+  master.tick();
+  // Launching the clip in Session view starts the transport.
+  live.tracks[0].properties.playing_slot_index = 0;
+  live.song.properties.is_playing = 1;
+  for (let beat = 0; beat <= 12; beat += 0.25) tickAt(master, live, beat);
+  assert.deepEqual(fires, []);
+  assert.ok(posts.some((text) => /already playing in Live/.test(text)), posts.join(""));
+});
+
+test("Disarm after rec is off by default", () => {
+  const live = fakeLive(["Bass"]);
+  const { master } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass", "lengthBars", 1, "recordMode", "planned");
+  master.tick();
+  live.song.properties.is_playing = 1;
+  tickAt(master, live, 0);
+  master.rec(live.tracks[0].id);
+  for (let beat = 0.25; beat <= 12; beat += 0.25) tickAt(master, live, beat);
+  assert.equal(live.tracks[0].properties.arm, 1);
+});

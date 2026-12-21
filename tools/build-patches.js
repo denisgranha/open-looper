@@ -342,7 +342,7 @@ function buildMaster() {
   p.comment("STOP ALL", [68, 36, 60, 18]);
   p.iconButton("stopall", "Stop All", ["stop"], [68, 54, 40, 40], "stopall", script);
 
-  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 1, [8, 104, 18, 18]), "disarmafterrecord", script);
+  p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 0, [8, 104, 18, 18]), "disarmafterrecord", script);
   p.comment("Disarm after rec", [28, 103, 120, 18]);
   p.comment("MIDI rec quantize", [8, 128, 100, 18]);
   p.forward(p.menu("midiquant", "MIDI Rec Quantize", MIDI_RECORD_QUANTIZATION_LABELS, 0, [110, 128, 110, 18]), "midiquant", script);

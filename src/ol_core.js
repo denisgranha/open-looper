@@ -66,6 +66,12 @@ function nextBoundary(now, gridBeats) {
   return (Math.floor(now / gridBeats + EPSILON) + 1) * gridBeats;
 }
 
+/** Grid boundary at or before `beat`. */
+function floorToGrid(beat, gridBeats) {
+  if (gridBeats <= 0) return beat;
+  return Math.floor(beat / gridBeats + EPSILON) * gridBeats;
+}
+
 /** First grid boundary at or after `beat`. */
 function ceilToGrid(beat, gridBeats) {
   if (gridBeats <= 0) return beat;
@@ -191,6 +197,9 @@ const UNQUANTIZED_LATE_TOLERANCE = 0.5;
 
 /** A plan started this close after a bar line starts on that bar instead of the next one. */
 const START_TOLERANCE = 0.25;
+
+/** Upper bound of the bars a plan start can be pushed by (see Looper.start). */
+const MAX_LEAD_IN_BARS = 64;
 
 /**
  * Song time moving this many beats away from where playback should be is a
@@ -385,11 +394,64 @@ class Looper {
   /**
    * Starts the plan again with bar 1 on the bar line at (or just before) `now`,
    * or on the next one. Clips already recorded stay in Live.
+   *
+   * A recording planned at a bar whose launch window has already passed (e.g.
+   * bar 1 when play is pressed on a bar line: Live needs the launch before the
+   * boundary) would be skipped, so bar 1 moves to the next bar line until every
+   * planned start can still be launched: the first bar works as a lead-in.
+   *
+   * `startedByLooper`: the looper launched clips that started the transport at
+   * `now`, so bar 1 is the bar line at `now` and nothing is pushed.
    */
-  start(now) {
+  start(now, startedByLooper = false) {
     this.reset();
-    this.origin = Math.max(0, ceilToGrid(now - START_TOLERANCE, beatsPerBar(this.signature)));
+    const bar = beatsPerBar(this.signature);
     this.lastNow = now;
+    if (startedByLooper) {
+      this.origin = Math.max(0, floorToGrid(now + START_TOLERANCE, bar));
+      return;
+    }
+    this.origin = Math.max(0, ceilToGrid(now - START_TOLERANCE, bar));
+    for (let i = 0; i < MAX_LEAD_IN_BARS && this.missesPlannedStart(now); i++) this.origin += bar;
+  }
+
+  /** Whether some planned start of this run can no longer be launched in time at `now`. */
+  missesPlannedStart(now) {
+    const lead = this.launchLead();
+    if (lead <= 0) return false;
+    for (const track of this.tracks.values()) {
+      if (!isPlanned(track) || track.settings.startMode !== "bar") continue;
+      const start = ceilToGrid(this.planBarToBeat(track.settings.startBar), this.gridBeats);
+      // Its launch window (the `lead` beats before `start`) closes at `start`.
+      if (start <= now + EPSILON) return true;
+    }
+    return false;
+  }
+
+  /** Tracks whose recording starts at bar 1 of the plan (planned at bar 1). */
+  firstBarRecordings() {
+    return Array.from(this.tracks.values())
+      .filter((track) => isPlanned(track) && track.settings.startMode === "bar" && track.settings.startBar === 1)
+      .map((track) => track.id);
+  }
+
+  /** Length in beats of the track's planned recording, or null for a free one. */
+  recordLength(id) {
+    const track = this.requireTrack(id);
+    return isPlanned(track) ? track.settings.lengthBars * beatsPerBar(this.signature) : null;
+  }
+
+  /**
+   * A recording launched while the transport was stopped (which starts it) is
+   * running since `start`. It ends after its planned length or, if free, on REC.
+   */
+  markRecording(id, start) {
+    const track = this.requireTrack(id);
+    const length = this.recordLength(id);
+    track.state = TrackState.RECORDING;
+    track.previousTake = track.hasTake ? track.take : null;
+    track.take = { start, length };
+    track.events = length === null ? [] : [{ kind: "recordEnd", at: start + length }];
   }
 
   /** Song time of the start of a plan bar. */
@@ -524,7 +586,7 @@ class Looper {
 
   /** Free recordings have no length (null) until they are closed. */
   scheduleRecord(track, start) {
-    const length = isPlanned(track) ? track.settings.lengthBars * beatsPerBar(this.signature) : null;
+    const length = this.recordLength(track.id);
     track.state = TrackState.RECORD_QUEUED;
     track.previousTake = track.hasTake ? track.take : null;
     track.take = { start, length };
@@ -833,6 +895,7 @@ module.exports = {
   barToBeat,
   beatToBar,
   nextBoundary,
+  floorToGrid,
   ceilToGrid,
   roundToGrid,
   normalizeTrackSettings,

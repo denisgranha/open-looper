@@ -32,7 +32,7 @@ let song = null;
 let devicePatcher = null;
 /** Created at load so parameter values restored before `init` are kept. */
 const looper = new core.Looper();
-let disarmAfterRecord = true;
+let disarmAfterRecord = false;
 /**
  * trackId -> {
  *   track: LiveAPI,
@@ -48,6 +48,8 @@ const FOLLOW_CHECK_INTERVAL_MS = 100;
 let lastFollowCheckMs = 0;
 /** trackId -> clip length, for clips launched while the transport was stopped. */
 const launchedWhileStopped = new Map();
+/** Tracks whose recording was launched while the transport was stopped. */
+const recordedWhileStopped = new Set();
 /** Transport state on the previous tick, to restart the plan on every play. */
 let wasPlaying = false;
 /** Wall clock time of the previous tick, to tell transport jumps from a stalled clock. */
@@ -152,34 +154,96 @@ function flash(button) {
 
 /** Every play of the transport is a new run of the plan. */
 function startPlan(now, nowMs) {
-  looper.start(now);
+  // Clips the looper launched while stopped started the transport: bar 1 is where it started.
+  looper.start(now, launchedWhileStopped.size > 0 || recordedWhileStopped.size > 0);
   lastTickMs = nowMs;
-  for (const entry of liveTracks.values()) entry.recordSlot = null;
-  // Clips launched while stopped started the transport: they play from bar 1 of this run.
+  for (const [id, entry] of liveTracks) {
+    if (!recordedWhileStopped.has(id)) entry.recordSlot = null;
+  }
   for (const [id, lengthBeats] of launchedWhileStopped) {
     if (looper.hasTrack(id)) looper.markPlaying(id, looper.origin, lengthBeats);
   }
+  for (const id of recordedWhileStopped) {
+    if (looper.hasTrack(id)) looper.markRecording(id, looper.origin);
+  }
+  followPlayingClips();
   launchedWhileStopped.clear();
+  recordedWhileStopped.clear();
 }
 
 /**
- * PLAY/STOP and PLAY ALL with the transport stopped launch the latest clip,
- * which starts Live's transport; the next run of the plan takes it as playing.
+ * Clips already playing when the plan starts (launched in Session view, which
+ * starts the transport) are the tracks' takes: a track playing one does not
+ * record at its planned bar in this run.
  */
-function launchWhileStopped(id) {
-  const entry = liveTracks.get(id);
-  if (!entry) return;
-  const slot = latestTakeSlot(entry);
-  if (!slot) {
-    log(`${trackName(id)}: no clip to play`);
-    return;
+function followPlayingClips() {
+  for (const [id, entry] of liveTracks) {
+    if (!looper.hasTrack(id) || launchedWhileStopped.has(id) || recordedWhileStopped.has(id)) continue;
+    const index = entry.track.get("playing_slot_index")[0];
+    entry.lastPlayingIndex = index;
+    if (!(index >= 0)) continue;
+    const slot = new LiveAPI(`id ${idsOf(entry.track.get("clip_slots"))[index]}`);
+    if (!hasClip(slot)) continue;
+    entry.takeSlot = slot;
+    looper.markPlaying(id, looper.origin, new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
+    logAction({ type: "already playing in Live", trackId: id }, slot);
   }
-  entry.takeSlot = slot;
-  ensureLooping(slot);
-  clearDeviceAutomation(entry);
-  slot.call("fire");
-  launchedWhileStopped.set(id, new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
-  logAction({ type: "play (transport stopped)", trackId: id }, slot);
+}
+
+/**
+ * PLAY/STOP, PLAY ALL and REC with the transport stopped launch clips, which
+ * starts Live's transport; the next run of the plan takes them as playing or
+ * recording from bar 1. Tracks planned at bar 1 start recording with them.
+ *
+ * Every launch happens together: Live would quantize the ones after the first
+ * (which starts the transport) to the next boundary, so launch quantization is
+ * off while they are fired. The transport starts on the current bar line.
+ */
+function launchWhileStopped(playIds, recordIds) {
+  const launches = [];
+  for (const id of playIds) {
+    const entry = liveTracks.get(id);
+    if (!entry) continue;
+    const slot = latestTakeSlot(entry);
+    if (!slot) {
+      log(`${trackName(id)}: no clip to play`);
+      continue;
+    }
+    entry.takeSlot = slot;
+    ensureLooping(slot);
+    clearDeviceAutomation(entry);
+    launchedWhileStopped.set(id, new LiveAPI(`${slot.unquotedpath} clip`).get("length")[0]);
+    launches.push(() => slot.call("fire"));
+    logAction({ type: "play (transport stopped)", trackId: id }, slot);
+  }
+  const playing = new Set(launchedWhileStopped.keys());
+  const recordings = recordIds.concat(looper.firstBarRecordings().filter((id) => !recordIds.includes(id)));
+  for (const id of recordings) {
+    const entry = liveTracks.get(id);
+    if (!entry || playing.has(id)) continue;
+    if (!entry.track.get("can_be_armed")[0]) {
+      status(`${trackName(id)} cannot be armed`);
+      continue;
+    }
+    entry.finishTakePending = false;
+    entry.track.set("arm", 1);
+    entry.recordSlot = emptyClipSlot(entry.track);
+    const lengthBeats = looper.recordLength(id);
+    const slot = entry.recordSlot;
+    recordedWhileStopped.add(id);
+    launches.push(() => (lengthBeats === null ? slot.call("fire") : slot.call("fire", lengthBeats)));
+    logAction({ type: "record (transport stopped)", trackId: id }, slot);
+  }
+  if (!launches.length) return;
+  const barLength = core.beatsPerBar(looper.signature);
+  song.set("current_song_time", core.floorToGrid(songTime(), barLength));
+  const quantization = song.get("clip_trigger_quantization")[0];
+  song.set("clip_trigger_quantization", 0);
+  try {
+    for (const launch of launches) launch();
+  } finally {
+    song.set("clip_trigger_quantization", quantization);
+  }
 }
 
 // ---------------------------------------------------------------------------
@@ -234,12 +298,16 @@ function unregister(trackId) {
 }
 
 function rec(trackId) {
+  if (song && !isPlaying()) {
+    if (looper.hasTrack(String(trackId))) launchWhileStopped([], [String(trackId)]);
+    return;
+  }
   runTrackCommand(trackId, "rec", (id, now) => looper.record(id, now));
 }
 
 function playstop(trackId) {
   if (song && !isPlaying()) {
-    launchWhileStopped(String(trackId));
+    launchWhileStopped([String(trackId)], []);
     return;
   }
   runTrackCommand(trackId, "playstop", (id, now) => looper.playStop(id, now));
@@ -257,7 +325,7 @@ function stop(trackId) {
 function playall() {
   flash("playall");
   if (song && !isPlaying()) {
-    for (const id of liveTracks.keys()) launchWhileStopped(id);
+    launchWhileStopped(Array.from(liveTracks.keys()), []);
     return;
   }
   if (!ensurePlaying()) return;
