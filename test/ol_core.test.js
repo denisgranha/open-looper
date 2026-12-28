@@ -687,44 +687,42 @@ test("ButtonIcons shows one icon and only sends changes", () => {
   assert.deepEqual(boxes.playstop_icon_stop.messages[1], ["bgfillcolor", ...iconColor("stop", true)]);
 });
 
-test("a recording planned at bar 1 gets a lead-in bar instead of being skipped", async (t) => {
-  await t.test("play on a bar line: bar 1 moves to the next bar line", () => {
+test("recordings start by themselves at bar 2 at the earliest", async (t) => {
+  await t.test("bar 1 (from an older set) loads as bar 2", () => {
+    assert.equal(normalizeTrackSettings(planned({ startMode: "bar", startBar: 1 })).startBar, 2);
+    assert.equal(DEFAULT_TRACK_SETTINGS.startBar, 2);
+  });
+
+  await t.test("play on a bar line: bar 2 is launched in time, with no lead-in", () => {
     const looper = new Looper({ quantization: ONE_BAR });
-    looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 1, lengthBars: 2 }));
+    looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 2, lengthBars: 2 }));
     looper.start(0.02);
-    assert.equal(looper.origin, 4);
+    assert.equal(looper.origin, 0);
     const [record] = run(looper, 0.02, 6).filter((a) => a.type === ActionType.RECORD);
-    assert.deepEqual([record.trackId, record.at, record.lengthBeats], ["drums", 0.02, 8]);
+    assert.deepEqual([record.trackId, record.at], ["drums", 0.02]);
     assert.equal(looper.snapshot("drums").takeStart, 4);
-  });
-
-  await t.test("without a track at bar 1 the plan starts where play was pressed", () => {
-    const looper = new Looper({ quantization: ONE_BAR });
-    looper.upsertTrack("bass", planned({ startMode: "bar", startBar: 2 }));
-    looper.start(0.02);
-    assert.equal(looper.origin, 0);
-  });
-
-  await t.test("without quantization nothing is pushed", () => {
-    const looper = new Looper({ quantization: 0 });
-    looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 1 }));
-    looper.start(0.02);
-    assert.equal(looper.origin, 0);
   });
 
   await t.test("a plan started by the looper's own launches keeps its bar line", () => {
     const looper = new Looper({ quantization: ONE_BAR });
-    looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 1 }));
     looper.start(16.05, true);
     assert.equal(looper.origin, 16);
   });
 });
 
+test("Back to Arrangement switches tracks that start at a bar to manual", () => {
+  const looper = new Looper({ quantization: ONE_BAR });
+  looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 3 }));
+  looper.upsertTrack("keys", planned());
+  looper.start(0);
+  assert.deepEqual(looper.switchBarStartsToManual(), ["drums"]);
+  assert.ok(!run(looper, 0, 16).some((a) => a.type === ActionType.RECORD));
+});
+
 test("a recording launched with the transport stopped runs from bar 1", () => {
   const looper = new Looper({ quantization: ONE_BAR });
-  looper.upsertTrack("drums", planned({ startMode: "bar", startBar: 1, lengthBars: 2 }));
+  looper.upsertTrack("drums", planned({ lengthBars: 2 }));
   looper.upsertTrack("keys", {});
-  assert.deepEqual(looper.firstBarRecordings(), ["drums"]);
   looper.start(0, true);
   looper.markRecording("drums", 0);
   looper.markRecording("keys", 0);

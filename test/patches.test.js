@@ -107,12 +107,24 @@ test("every command button sends its command once per press", () => {
   }
 });
 
+/** Icon buttons are transparent live.text boxes without a label (text buttons have one). */
+function isIconButton(box) {
+  return box.maxclass === "live.text" && !box.text;
+}
+
+test("the master has a Copy to Arrangement text button", () => {
+  const boxes = DEVICES["OpenLooperMaster.maxpat"]().patcher.boxes.map(({ box }) => box);
+  const button = boxes.find((box) => box.varname === "toarrangement");
+  assert.equal(button.maxclass, "live.text");
+  assert.ok(button.text);
+});
+
 test("every command button has its icon underneath, all icons about the same height", () => {
   for (const build of Object.values(DEVICES)) {
     const boxes = build().patcher.boxes.map(({ box }) => box);
     const heights = new Set();
     boxes.forEach((button, index) => {
-      if (button.maxclass !== "live.text") return;
+      if (!isIconButton(button)) return;
       const [x, y, width, height] = button.presentation_rect;
       const shapes = boxes.slice(0, index).filter((box) => {
         if (box.maxclass !== "panel") return false;
@@ -148,7 +160,7 @@ test("every icon shape has the varname and colour the scripts use", () => {
       assert.deepEqual(shape.bgfillcolor, iconColor(match[2], false));
       assert.ok(boxes.some((box) => box.maxclass === "live.text" && box.varname === match[1]), `no button ${match[1]}`);
     }
-    for (const button of boxes.filter((box) => box.maxclass === "live.text")) {
+    for (const button of boxes.filter(isIconButton)) {
       assert.deepEqual(button.activebgoncolor, [0, 0, 0, 0], `${button.varname} must not draw its own highlight`);
     }
   }

@@ -50,11 +50,11 @@ a plan for the song:
 
 - **Start**: `Manual` (launched with the track's REC) or `At bar` (launches
   itself at the bar set in **Bar**, counted from when you press play: bar 1 is
-  where the transport starts). Live needs a launch before its bar, so when you
-  press Live's play with a track planned at bar 1, the first bar is a lead-in
-  and bar 1 is the next bar line. Starting the transport from the looper (REC,
-  PLAY/STOP or PLAY ALL with the transport stopped) has no lead-in: tracks at
-  bar 1 start recording with it.
+  where the transport starts). The earliest is bar 2: Live needs a launch
+  before the bar line it lands on, and its play button starts the transport
+  right on bar 1, so nothing can be launched for bar 1 in time. To record from
+  bar 1, press the track's REC with the transport stopped: it starts the
+  transport and the recording together.
 - **Length**: loop length in bars. REC while recording ends the take earlier.
 
 Every play is a new pass of the plan: tracks record into new clip slots,
@@ -73,6 +73,20 @@ device shows them as text instead of controls ("8 bars", "Until bar 17").
 
 The device only shows the settings that apply: Start, Bar and Length in planned
 recording (Bar with Start *At bar*), Bars or Until bar with that playback mode.
+
+### Back to Arrangement
+
+Pressing Live's *Back to Arrangement* button hands the tracks back to the
+Arrangement: tracks set to start *At bar* switch to *Manual*, so the looper does
+not record over it until you set them back.
+
+### Copy takes to the Arrangement
+
+**Copy takes** (master) copies what sounded in the current or last pass of the
+plan to the Arrangement: every take on its track, at the bar it started,
+repeated as many times as it looped until it stopped (a take still looping
+when the transport stopped ends there). Whatever the Arrangement had in those
+places is replaced. Takes deleted from Session view are skipped.
 
 ### Track overview
 

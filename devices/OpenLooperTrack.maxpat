@@ -813,11 +813,11 @@
 							"parameter_longname": "Start Bar",
 							"parameter_shortname": "Start Bar",
 							"parameter_type": 1,
-							"parameter_mmin": 1,
+							"parameter_mmin": 2,
 							"parameter_mmax": 999,
 							"parameter_initial_enable": 1,
 							"parameter_initial": [
-								1
+								2
 							]
 						}
 					},

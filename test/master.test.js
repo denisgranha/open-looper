@@ -213,35 +213,81 @@ function addClip(live, trackIndex, lengthBeats) {
   new live.LiveAPI(`live_set tracks ${trackIndex} clip_slots 0 clip`).object.properties.looping = 1;
 }
 
-test("REC with the transport stopped launches the recording and tracks at bar 1 together", () => {
+test("REC with the transport stopped starts the transport and the recording on the bar line", () => {
   const live = fakeLive(["Bass", "Drums"]);
   const { master, sent } = loadMaster(live);
   master.register(live.tracks[0].id, "name", "Bass");
-  master.register(live.tracks[1].id, "name", "Drums", "recordMode", "planned", "startMode", "bar", "startBar", 1, "lengthBars", 2);
+  master.register(live.tracks[1].id, "name", "Drums", "recordMode", "planned", "startMode", "bar", "startBar", 2, "lengthBars", 2);
   const fires = watchFires(live, [0, 1]);
   live.song.properties.current_song_time = 13.5;
   master.tick();
 
   master.rec(live.tracks[0].id);
-  // The transport starts on the bar line; quantization is off while both are fired, then restored.
+  // The transport starts on the bar line; quantization is off while firing, then restored.
   assert.equal(live.song.properties.current_song_time, 12);
-  assert.deepEqual(fires.map((fire) => [fire.path, fire.args, fire.quantization]), [
-    ["live_set tracks 0 clip_slots 0", [], 0],
-    ["live_set tracks 1 clip_slots 0", [8], 0],
-  ]);
+  assert.deepEqual(fires.map((fire) => [fire.path, fire.args, fire.quantization]), [["live_set tracks 0 clip_slots 0", [], 0]]);
   assert.equal(live.song.properties.clip_trigger_quantization, ONE_BAR);
   assert.equal(live.tracks[0].properties.arm, 1);
 
-  // Live started the transport: both tracks are recording from bar 1, and nothing is fired again.
+  // Live started the transport: Bass records from bar 1, Drums is launched for bar 2.
   live.song.properties.is_playing = 1;
   tickAt(master, live, 12.02);
-  const states = sent.tracks.filter((message) => message[0] === "state").map((message) => [message[2], message[3]]);
-  assert.deepEqual(states, [
-    ["recording", 0],
-    ["recording", 0],
+  const states = sent.tracks.filter((message) => message[0] === "state").map((message) => [message[1], message[2], message[3]]);
+  assert.deepEqual(states[0], [String(live.tracks[0].id), "recording", 0]);
+  assert.deepEqual(fires.map((fire) => [fire.path, fire.args, fire.quantization]), [
+    ["live_set tracks 0 clip_slots 0", [], 0],
+    ["live_set tracks 1 clip_slots 0", [8], ONE_BAR],
   ]);
-  for (let beat = 12.25; beat <= 19; beat += 0.25) tickAt(master, live, beat);
-  assert.equal(fires.length, 2);
+});
+
+test("pressing Back to Arrangement switches tracks that start at a bar to manual", () => {
+  const live = fakeLive(["Bass", "Keys"]);
+  const { master, sent } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass", "recordMode", "planned", "startMode", "bar", "startBar", 3);
+  master.register(live.tracks[1].id, "name", "Keys", "recordMode", "planned");
+  const fires = watchFires(live, [0, 1]);
+  live.song.properties.back_to_arranger = 1;
+  master.tick();
+  live.song.properties.is_playing = 1;
+  tickAt(master, live, 0);
+  live.song.properties.back_to_arranger = 0;
+  for (let beat = 0.25; beat <= 12; beat += 0.25) tickAt(master, live, beat);
+  assert.deepEqual(sent.tracks.filter((message) => message[0] === "manualstart"), [["manualstart", String(live.tracks[0].id)]]);
+  assert.deepEqual(fires, []);
+});
+
+test("Copy takes places what sounded on the Arrangement, one copy per loop", () => {
+  const live = fakeLive(["Bass"]);
+  const { master, posts } = loadMaster(live);
+  master.register(live.tracks[0].id, "name", "Bass", "recordMode", "planned", "lengthBars", 2, "playbackMode", "bars", "playbackBars", 5);
+  const copies = [];
+  live.tracks[0].calls.duplicate_clip_to_arrangement = (idWord, clipId, at) => {
+    copies.push([idWord, at]);
+    // The new Arrangement clip, so the last partial loop can be trimmed.
+    const clip = new live.LiveAPI(`arrangement clip ${at}`).object;
+    Object.assign(clip.properties, { start_time: at, start_marker: 0, end_marker: 8, looping: 1 });
+    const ids = live.tracks[0].properties.arrangement_clips || [];
+    live.tracks[0].properties.arrangement_clips = ids.concat(["id", clip.id]);
+  };
+  master.tick();
+  live.song.properties.is_playing = 1;
+  tickAt(master, live, 0);
+  master.rec(live.tracks[0].id); // records bars 2-3 (beats 4..12), plays 5 bars (until 32)
+  for (let beat = 0.25; beat <= 40; beat += 0.25) {
+    if (beat === 4.25) {
+      const slot = new live.LiveAPI("live_set tracks 0 clip_slots 0").object;
+      slot.properties.has_clip = 1;
+      Object.assign(new live.LiveAPI("live_set tracks 0 clip_slots 0 clip").object.properties, { length: 8, looping: 1, is_recording: 0 });
+    }
+    tickAt(master, live, beat);
+  }
+  master.toarrangement();
+  // 4..32 is 28 beats of an 8-beat loop: copies at 4, 12, 20 and a 4-beat one at 28.
+  assert.deepEqual(copies.map(([, at]) => at), [4, 12, 20, 28]);
+  assert.ok(copies.every(([idWord]) => idWord === "id"));
+  const last = new live.LiveAPI("arrangement clip 28").object.properties;
+  assert.deepEqual([last.looping, last.end_marker], [0, 4]);
+  assert.ok(posts.some((text) => /copy to arrangement: 1 of 1 takes/.test(text)), posts.join(""));
 });
 
 test("PLAY ALL with the transport stopped fires every clip with quantization off", () => {

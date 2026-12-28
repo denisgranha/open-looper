@@ -62,6 +62,18 @@ const overviewTexts = new Map();
 let icons = null;
 /** Button -> Date.now() until which its press flash lasts. */
 const flashUntil = { playall: 0, stopall: 0 };
+/** Last state of Live's Back to Arrangement button (1 = lit), null before the first read. */
+let lastBackToArranger = null;
+/**
+ * What sounded in the current (or last) pass of the plan, for "Copy to
+ * Arrangement": { trackId, slotId, start, end } in song beats, end null while
+ * still sounding. Cleared when a new pass starts.
+ */
+const passLog = [];
+/** trackId -> its open segment in passLog. */
+const openSegments = new Map();
+/** Track states in which its take sounds (or is being recorded) in Live. */
+const SOUNDING_STATES = [core.TrackState.RECORDING, core.TrackState.PLAYING, core.TrackState.STOP_QUEUED];
 
 // ---------------------------------------------------------------------------
 // Lifecycle
@@ -103,6 +115,7 @@ function tick() {
   }
   if (!syncSongSettings()) return;
   const nowMs = Date.now();
+  followBackToArrangement();
   runDueEnvelopeClears();
   followClipLaunches(nowMs);
   for (const entry of liveTracks.values()) if (entry.finishTakePending) finishTake(entry);
@@ -111,6 +124,7 @@ function tick() {
       // Tracks go back to showing their plan; the next play broadcasts every state again.
       outlet(OUTLET_TRACKS, "stopped");
       lastSnapshots.clear();
+      closeSegments(songTime());
     }
     wasPlaying = false;
     status("Transport stopped");
@@ -127,6 +141,7 @@ function tick() {
   lastTickMs = nowMs;
   confirmRecordStarts(now);
   for (const action of looper.tick(now, elapsedBeats)) execute(action);
+  logPlayback(now);
   broadcast(now);
   updateOverview(nowMs, now);
   updateIcons(nowMs, now);
@@ -157,6 +172,8 @@ function startPlan(now, nowMs) {
   // Clips the looper launched while stopped started the transport: bar 1 is where it started.
   looper.start(now, launchedWhileStopped.size > 0 || recordedWhileStopped.size > 0);
   lastTickMs = nowMs;
+  passLog.length = 0;
+  openSegments.clear();
   for (const [id, entry] of liveTracks) {
     if (!recordedWhileStopped.has(id)) entry.recordSlot = null;
   }
@@ -193,7 +210,7 @@ function followPlayingClips() {
 /**
  * PLAY/STOP, PLAY ALL and REC with the transport stopped launch clips, which
  * starts Live's transport; the next run of the plan takes them as playing or
- * recording from bar 1. Tracks planned at bar 1 start recording with them.
+ * recording from bar 1.
  *
  * Every launch happens together: Live would quantize the ones after the first
  * (which starts the transport) to the next boundary, so launch quantization is
@@ -217,8 +234,7 @@ function launchWhileStopped(playIds, recordIds) {
     logAction({ type: "play (transport stopped)", trackId: id }, slot);
   }
   const playing = new Set(launchedWhileStopped.keys());
-  const recordings = recordIds.concat(looper.firstBarRecordings().filter((id) => !recordIds.includes(id)));
-  for (const id of recordings) {
+  for (const id of recordIds) {
     const entry = liveTracks.get(id);
     if (!entry || playing.has(id)) continue;
     if (!entry.track.get("can_be_armed")[0]) {
@@ -337,6 +353,104 @@ function stopall() {
   flash("stopall");
   if (!ensurePlaying()) return;
   looper.stopAll(songTime());
+}
+
+/**
+ * Copies what sounded in the current (or last) pass of the plan to the
+ * Arrangement: each take at the song time it started, repeated as many times as
+ * it looped, on its own track. Arrangement content in those places is replaced.
+ */
+function toarrangement() {
+  const now = song && isPlaying() ? songTime() : null;
+  const segments = passLog
+    .map((segment) => Object.assign({}, segment, { end: segment.end === null ? now : segment.end }))
+    .filter((segment) => segment.end !== null && segment.end > segment.start + core.EPSILON)
+    .sort((a, b) => a.start - b.start);
+  if (!segments.length) {
+    status("Nothing to copy: play the plan first");
+    log("copy to arrangement: nothing sounded in this pass");
+    return;
+  }
+  let copied = 0;
+  for (const segment of segments) if (copySegment(segment)) copied++;
+  status(`Copied ${copied} take${copied === 1 ? "" : "s"} to the Arrangement`);
+  log(`copy to arrangement: ${copied} of ${segments.length} takes`);
+}
+
+/** Places the segment's clip from `start` to `end`, one copy per loop; the last one trimmed. */
+function copySegment(segment) {
+  const entry = liveTracks.get(segment.trackId);
+  const slot = new LiveAPI(`id ${segment.slotId}`);
+  if (!entry || !hasClip(slot)) {
+    log(`${trackName(segment.trackId)}: the take at beat ${segment.start} is no longer in Live, not copied`);
+    return false;
+  }
+  const clip = new LiveAPI(`${slot.unquotedpath} clip`);
+  const loopLength = clip.get("length")[0];
+  if (!(loopLength > core.EPSILON)) return false;
+  for (let at = segment.start; at < segment.end - core.EPSILON; at += loopLength) {
+    entry.track.call("duplicate_clip_to_arrangement", "id", Number(clip.id), at);
+    const remaining = segment.end - at;
+    if (remaining < loopLength - core.EPSILON) trimArrangementClip(segment.trackId, entry.track, at, remaining);
+  }
+  logAction({ type: `copied to arrangement at beat ${segment.start} until ${segment.end}`, trackId: segment.trackId }, slot);
+  return true;
+}
+
+/** Shortens the Arrangement clip starting at `at` to `length` beats (a partial last loop). */
+function trimArrangementClip(trackId, track, at, length) {
+  for (const id of idsOf(track.get("arrangement_clips"))) {
+    const clip = new LiveAPI(`id ${id}`);
+    if (Math.abs(clip.get("start_time")[0] - at) > core.EPSILON) continue;
+    clip.set("looping", 0);
+    clip.set("end_marker", clip.get("start_marker")[0] + length);
+    if (Math.abs(clip.get("end_time")[0] - (at + length)) > core.EPSILON) {
+      log(`${trackName(trackId)}: could not trim the last loop at beat ${at}`);
+    }
+    return;
+  }
+}
+
+/** Opens and closes the segments of passLog as tracks start and stop sounding. */
+function logPlayback(now) {
+  const grid = looper.gridBeats;
+  const boundary = grid > 0 ? core.roundToGrid(now, grid) : now;
+  for (const snapshot of looper.snapshots()) {
+    const entry = liveTracks.get(snapshot.id);
+    const open = openSegments.get(snapshot.id);
+    const sounding = SOUNDING_STATES.includes(snapshot.state) && snapshot.takeStart !== null;
+    if (open && (!sounding || Math.abs(open.start - snapshot.takeStart) > core.EPSILON)) {
+      open.end = Math.max(open.start, boundary);
+      openSegments.delete(snapshot.id);
+    }
+    if (!sounding || openSegments.has(snapshot.id) || !entry) continue;
+    const slot = snapshot.state === core.TrackState.RECORDING && entry.recordSlot ? entry.recordSlot : entry.takeSlot;
+    if (!slot) continue;
+    const segment = { trackId: snapshot.id, slotId: Number(slot.id), start: snapshot.takeStart, end: null };
+    passLog.push(segment);
+    openSegments.set(snapshot.id, segment);
+  }
+}
+
+/** The transport stopped at `now`: whatever was sounding ends there. */
+function closeSegments(now) {
+  for (const segment of openSegments.values()) segment.end = Math.max(segment.start, now);
+  openSegments.clear();
+}
+
+/**
+ * Pressing Live's Back to Arrangement (the button goes from lit to off) hands
+ * the tracks back to the Arrangement: tracks that record by themselves at a
+ * bar switch to manual start, so the looper does not record over it.
+ */
+function followBackToArrangement() {
+  const lit = song.get("back_to_arranger")[0];
+  const pressed = lastBackToArranger === 1 && lit === 0;
+  lastBackToArranger = lit;
+  if (!pressed) return;
+  const ids = looper.switchBarStartsToManual();
+  for (const id of ids) outlet(OUTLET_TRACKS, ["manualstart", id]);
+  log(`back to arrangement: ${ids.length ? `${ids.map(trackName).join(", ")} switched to manual start` : "nothing records by itself"}`);
 }
 
 function disarmafterrecord(enabled) {

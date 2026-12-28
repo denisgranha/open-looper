@@ -236,6 +236,28 @@ class PatchBuilder {
     return button;
   }
 
+  /** A labelled push button that sends `command` to the script on each press. */
+  textButton(varname, longname, text, presentationRect, command, script) {
+    const button = this.add(
+      "live.text",
+      Object.assign(
+        {
+          varname,
+          text,
+          texton: text,
+          mode: 0,
+          numoutlets: 2,
+          outlettype: ["", ""],
+          parameter_enable: 1,
+          saved_attribute_attributes: parameter(longname, { parameter_type: 2, parameter_enum: ["off", "on"] }),
+        },
+        presented(presentationRect)
+      )
+    );
+    this.trigger(button, command, script);
+    return button;
+  }
+
   connect(source, destination, outlet = 0, inlet = 0) {
     this.lines.push({ patchline: { source: [source, outlet], destination: [destination, inlet] } });
   }
@@ -341,6 +363,8 @@ function buildMaster() {
   p.iconButton("playall", "Play All", ["play"], [8, 54, 40, 40], "playall", script);
   p.comment("STOP ALL", [68, 36, 60, 18]);
   p.iconButton("stopall", "Stop All", ["stop"], [68, 54, 40, 40], "stopall", script);
+  p.comment("ARRANGEMENT", [128, 36, 104, 18]);
+  p.textButton("toarrangement", "Copy To Arrangement", "Copy takes", [128, 62, 96, 24], "toarrangement", script);
 
   p.forward(p.toggle("disarmafterrecord", "Disarm After Rec", 0, [8, 104, 18, 18]), "disarmafterrecord", script);
   p.comment("Disarm after rec", [28, 103, 120, 18]);
@@ -400,7 +424,7 @@ function buildTrack() {
   p.comment("Start", [8, 126, 60, 18], "startModeLabel");
   setting(p.menu("startMode", "Start Mode", labelsFor(core.START_MODES, START_MODE_LABELS), 0, [8, 144, 60, 18]), "startMode");
   p.comment("Bar", [72, 126, 40, 18], "startBarLabel");
-  setting(p.integer("startBar", "Start Bar", 1, 999, d.startBar, [72, 144, 40, 18]), "startBar");
+  setting(p.integer("startBar", "Start Bar", core.MIN_START_BAR, 999, d.startBar, [72, 144, 40, 18]), "startBar");
   p.comment("Length", [116, 126, 50, 18], "lengthBarsLabel");
   setting(p.integer("lengthBars", "Length Bars", 1, 64, d.lengthBars, [116, 144, 40, 18]), "lengthBars");
 

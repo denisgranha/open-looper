@@ -58,10 +58,14 @@ de esa pista.
   grabando o sonando desde su compás 1. Para que entren juntos, la
   cuantización de lanzamiento se pone en *None* mientras se disparan y se
   restaura justo después.
-- **Compás 1 con el play de Live**: el lanzamiento tiene que llegar antes de
-  la línea de compás, y el play de Live empieza justo en ella. Si hay pistas
-  planificadas en el compás 1, el plan empieza en la siguiente línea de compás
-  (un compás de entrada).
+- **At bar empieza en el compás 2**: el lanzamiento tiene que llegar antes de
+  la línea de compás, y el play de Live arranca justo en el compás 1, así que
+  ningún lanzamiento llega a tiempo para él (`MIN_START_BAR`). Para grabar desde
+  el compás 1 hay que arrancar con REC con el transporte parado.
+- **Copiar al Arrangement**: el maestro apunta qué tomas sonaron en la pasada
+  (`passLog`) y las coloca con `Track.duplicate_clip_to_arrangement`, una copia
+  por vuelta del loop. La última vuelta, si es parcial, se recorta quitando el
+  loop y moviendo el end marker.
 - **Sin cuantización** (*None*): los lanzamientos programados se envían en el
   tick en que llega el compás (precisión de unos 20 ms).
 - **Fades en bordes de loop**: por ahora dependen de la preferencia de Live
