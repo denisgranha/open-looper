@@ -136,9 +136,8 @@ Requires Node.js ≥ 20.
 src/ol_core.js          Pure logic: timing, quantization and state machine (tested with Node)
 src/ol_master.js        [v8] script of the master device: clock, plan and Live API calls
 src/ol_track.js         [v8] script of the track device: settings, buttons and display
-tools/build-patches.js  Generates devices/*.maxpat (do not edit the .maxpat files by hand)
+tools/build-patches.js  Generates the patches: devices/*.maxpat for development, and the base of the .amxd
 tools/build-amxd.js     Builds the distributable build/*.amxd from the patches and scripts
-devices/                Generated patches
 test/                   Tests (npm test)
 docs/DESIGN.md          Design decisions and limitations (in Spanish)
 TODO.md                 Pending work, tests still to run in Live, overdub options
@@ -146,7 +145,7 @@ TODO.md                 Pending work, tests still to run in Live, overdub option
 
 ```sh
 npm test               # core, patch and .amxd tests
-npm run build:patches  # regenerates devices/*.maxpat after changing tools/build-patches.js
+npm run build:patches  # generates the development patches in devices/ (not committed)
 npm run build:amxd     # builds build/OpenLooperMaster.amxd and build/OpenLooperTrack.amxd
 ```
 
@@ -154,10 +153,10 @@ npm run build:amxd     # builds build/OpenLooperMaster.amxd and build/OpenLooper
 
 - **Released devices** (`npm run build:amxd`) embed their script in the
   patch, with `ol_core.js` inlined, so a user only needs the `.amxd` file.
-- **The patches in `devices/`** reference the scripts in `src/` by name. For
-  development, add the repo's `src/` folder to Max's search path (*Options →
-  File Preferences*) and open a patch in a Max Audio Effect: `[v8]` reloads a
-  script as soon as you save it.
+- **Development patches** (`npm run build:patches`, into `devices/`, not
+  committed) reference the scripts in `src/` by name. Add the repo's `src/`
+  folder to Max's search path (*Options → File Preferences*) and open a patch
+  in a Max Audio Effect: `[v8]` reloads a script as soon as you save it.
 
 The `.amxd` container format is not documented by Ableton; `tools/build-amxd.js`
 explains the layout it writes and where it comes from.

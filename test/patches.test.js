@@ -2,9 +2,7 @@
 
 const test = require("node:test");
 const assert = require("node:assert/strict");
-const fs = require("node:fs");
-const path = require("node:path");
-const { DEVICES, OUTPUT_DIR, serialize } = require("../tools/build-patches.js");
+const { DEVICES } = require("../tools/build-patches.js");
 const {
   CONDITIONAL_SETTINGS,
   TRACK_BUTTONS,
@@ -63,10 +61,6 @@ for (const [fileName, build] of Object.entries(DEVICES)) {
     assert.equal(new Set(names).size, names.length);
   });
 
-  test(`${fileName} is up to date with the generator`, () => {
-    const committed = fs.readFileSync(path.join(OUTPUT_DIR, fileName), "utf8");
-    assert.equal(committed, serialize(build()), "run `npm run build:patches`");
-  });
 }
 
 test("the track device has a control and a label for every conditional setting", () => {
