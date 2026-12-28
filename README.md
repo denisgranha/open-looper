@@ -50,11 +50,17 @@ a plan for the song:
 
 - **Start**: `Manual` (launched with the track's REC) or `At bar` (launches
   itself at the bar set in **Bar**, counted from when you press play: bar 1 is
-  where the transport starts).
+  where the transport starts). The earliest is bar 2: Live needs a launch
+  before the bar line it lands on, and its play button starts the transport
+  right on bar 1, so nothing can be launched for bar 1 in time. To record from
+  bar 1, press the track's REC with the transport stopped: it starts the
+  transport and the recording together.
 - **Length**: loop length in bars. REC while recording ends the take earlier.
 
 Every play is a new pass of the plan: tracks record into new clip slots,
-without erasing previous takes.
+without erasing previous takes. A track already playing a clip when its bar
+comes (one you launched in Session view, for example) does not record in that
+pass.
 
 ### Playback (both modes)
 
@@ -67,6 +73,20 @@ device shows them as text instead of controls ("8 bars", "Until bar 17").
 
 The device only shows the settings that apply: Start, Bar and Length in planned
 recording (Bar with Start *At bar*), Bars or Until bar with that playback mode.
+
+### Back to Arrangement
+
+Pressing Live's *Back to Arrangement* button hands the tracks back to the
+Arrangement: tracks set to start *At bar* switch to *Manual*, so the looper does
+not record over it until you set them back.
+
+### Copy takes to the Arrangement
+
+**Copy takes** (master) copies what sounded in the current or last pass of the
+plan to the Arrangement: every take on its track, at the bar it started,
+repeated as many times as it looped until it stopped (a take still looping
+when the transport stopped ends there). Whatever the Arrangement had in those
+places is replaced. Takes deleted from Session view are skipped.
 
 ### Track overview
 
@@ -82,9 +102,9 @@ Every button and setting is a Live parameter: map them to your controller with
 
 | Button | What it does |
 |---|---|
-| ▶ PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it also starts it |
+| ▶ PLAY ALL (master) | Plays every silent track: its latest take, or the last clip it has in Live. With the transport stopped, it starts it and every clip together |
 | ■ STOP ALL (master) | Stops every track at the next quantization boundary |
-| ● REC (track) | Records a new take into a new clip slot; while recording, closes the loop |
+| ● REC (track) | Records a new take into a new clip slot; while recording, closes the loop. With the transport stopped, it starts the transport and the recording together, on the current bar line |
 | PLAY/STOP (track; shows ■ while pressing it would stop or a stop waits, ▶ otherwise) | Stops if recording or playing; otherwise plays the latest take, or the last clip the track has in Live if it was deleted. Never records. With the transport stopped, it launches the clip, which starts the transport (and Until bar counts from there) |
 
 A button's icon lights up when pressed, and blinks in time with the beat while
@@ -116,9 +136,8 @@ Requires Node.js ≥ 20.
 src/ol_core.js          Pure logic: timing, quantization and state machine (tested with Node)
 src/ol_master.js        [v8] script of the master device: clock, plan and Live API calls
 src/ol_track.js         [v8] script of the track device: settings, buttons and display
-tools/build-patches.js  Generates devices/*.maxpat (do not edit the .maxpat files by hand)
+tools/build-patches.js  Generates the patches: devices/*.maxpat for development, and the base of the .amxd
 tools/build-amxd.js     Builds the distributable build/*.amxd from the patches and scripts
-devices/                Generated patches
 test/                   Tests (npm test)
 docs/DESIGN.md          Design decisions and limitations (in Spanish)
 TODO.md                 Pending work, tests still to run in Live, overdub options
@@ -126,7 +145,7 @@ TODO.md                 Pending work, tests still to run in Live, overdub option
 
 ```sh
 npm test               # core, patch and .amxd tests
-npm run build:patches  # regenerates devices/*.maxpat after changing tools/build-patches.js
+npm run build:patches  # generates the development patches in devices/ (not committed)
 npm run build:amxd     # builds build/OpenLooperMaster.amxd and build/OpenLooperTrack.amxd
 ```
 
@@ -134,10 +153,10 @@ npm run build:amxd     # builds build/OpenLooperMaster.amxd and build/OpenLooper
 
 - **Released devices** (`npm run build:amxd`) embed their script in the
   patch, with `ol_core.js` inlined, so a user only needs the `.amxd` file.
-- **The patches in `devices/`** reference the scripts in `src/` by name. For
-  development, add the repo's `src/` folder to Max's search path (*Options →
-  File Preferences*) and open a patch in a Max Audio Effect: `[v8]` reloads a
-  script as soon as you save it.
+- **Development patches** (`npm run build:patches`, into `devices/`, not
+  committed) reference the scripts in `src/` by name. Add the repo's `src/`
+  folder to Max's search path (*Options → File Preferences*) and open a patch
+  in a Max Audio Effect: `[v8]` reloads a script as soon as you save it.
 
 The `.amxd` container format is not documented by Ableton; `tools/build-amxd.js`
 explains the layout it writes and where it comes from.

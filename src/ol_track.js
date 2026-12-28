@@ -126,6 +126,16 @@ function stopped() {
   updateIcons();
 }
 
+/**
+ * Live's Back to Arrangement was pressed: a track that records by itself at a
+ * bar switches to manual start (REC), so it does not record over the Arrangement.
+ */
+function manualstart(id) {
+  if (String(id) !== trackId || !devicePatcher) return;
+  const box = devicePatcher.getnamed("startMode");
+  if (box) box.setvalueof(core.START_MODES.indexOf("manual"));
+}
+
 /** The master device was removed. */
 function bye() {
   connected = false;

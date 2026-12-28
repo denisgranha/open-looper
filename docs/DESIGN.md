@@ -52,9 +52,20 @@ de esa pista.
   la rejilla de cuantización de Live cambia de fase; las grabaciones se
   corrigen solas (`confirmRecordStart`), pero las paradas programadas pueden
   caer en el compás siguiente.
-- **Transporte parado**: REC se ignora. PLAY/STOP y PLAY ALL lanzan
-  el último clip, lo que arranca el transporte; esa pasada del plan lo toma
-  como sonando desde su compás 1.
+- **Transporte parado**: REC, PLAY/STOP y PLAY ALL lanzan sus clips (y las
+  pistas planificadas en el compás 1 su grabación), lo que arranca el
+  transporte en la línea de compás actual; esa pasada del plan los toma como
+  grabando o sonando desde su compás 1. Para que entren juntos, la
+  cuantización de lanzamiento se pone en *None* mientras se disparan y se
+  restaura justo después.
+- **At bar empieza en el compás 2**: el lanzamiento tiene que llegar antes de
+  la línea de compás, y el play de Live arranca justo en el compás 1, así que
+  ningún lanzamiento llega a tiempo para él (`MIN_START_BAR`). Para grabar desde
+  el compás 1 hay que arrancar con REC con el transporte parado.
+- **Copiar al Arrangement**: el maestro apunta qué tomas sonaron en la pasada
+  (`passLog`) y las coloca con `Track.duplicate_clip_to_arrangement`, una copia
+  por vuelta del loop. La última vuelta, si es parcial, se recorta quitando el
+  loop y moviendo el end marker.
 - **Sin cuantización** (*None*): los lanzamientos programados se envían en el
   tick en que llega el compás (precisión de unos 20 ms).
 - **Fades en bordes de loop**: por ahora dependen de la preferencia de Live

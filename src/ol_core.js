@@ -66,6 +66,12 @@ function nextBoundary(now, gridBeats) {
   return (Math.floor(now / gridBeats + EPSILON) + 1) * gridBeats;
 }
 
+/** Grid boundary at or before `beat`. */
+function floorToGrid(beat, gridBeats) {
+  if (gridBeats <= 0) return beat;
+  return Math.floor(beat / gridBeats + EPSILON) * gridBeats;
+}
+
 /** First grid boundary at or after `beat`. */
 function ceilToGrid(beat, gridBeats) {
   if (gridBeats <= 0) return beat;
@@ -96,7 +102,8 @@ const DEFAULT_TRACK_SETTINGS = Object.freeze({
   recordMode: "free",
   /** "manual": launched by the track's REC button. "bar": launched automatically at `startBar`. */
   startMode: "manual",
-  startBar: 1,
+  /** At least MIN_START_BAR: see its comment. */
+  startBar: 2,
   lengthBars: 4,
   /** "loop": until stopped. "bars": plays `playbackBars` bars, then stops. "untilBar": stops at the start of `playbackUntilBar`. */
   playbackMode: "loop",
@@ -147,6 +154,7 @@ function normalizeTrackSettings(settings) {
     throw new RangeError(`Unknown playbackMode: ${merged.playbackMode}`);
   }
   assertPositiveInteger(merged.startBar, "startBar", 1);
+  merged.startBar = Math.max(MIN_START_BAR, merged.startBar);
   assertPositiveInteger(merged.lengthBars, "lengthBars", 1);
   assertPositiveInteger(merged.playbackBars, "playbackBars", 1);
   assertPositiveInteger(merged.playbackUntilBar, "playbackUntilBar", 1);
@@ -172,6 +180,13 @@ const TrackState = Object.freeze({
  * playing, so the device locks these settings in those states.
  */
 const PLAYBACK_SETTINGS = Object.freeze(["playbackMode", "playbackBars", "playbackUntilBar"]);
+
+/**
+ * Earliest bar a recording can start at by itself. Live needs a launch before
+ * the bar line it lands on, and Live's play starts the transport right on bar
+ * 1, so no launch can reach bar 1 in time. Older sets saved with bar 1 load as bar 2.
+ */
+const MIN_START_BAR = 2;
 const PLAYBACK_LOCKED_STATES = Object.freeze([TrackState.PLAY_QUEUED, TrackState.PLAYING, TrackState.STOP_QUEUED]);
 
 /** States in which PLAY/STOP stops the track (in the others it plays): its icon shows stop. */
@@ -191,6 +206,7 @@ const UNQUANTIZED_LATE_TOLERANCE = 0.5;
 
 /** A plan started this close after a bar line starts on that bar instead of the next one. */
 const START_TOLERANCE = 0.25;
+
 
 /**
  * Song time moving this many beats away from where playback should be is a
@@ -385,11 +401,50 @@ class Looper {
   /**
    * Starts the plan again with bar 1 on the bar line at (or just before) `now`,
    * or on the next one. Clips already recorded stay in Live.
+   *
+   * `startedByLooper`: the looper launched clips that started the transport at
+   * `now`, so bar 1 is the bar line at `now`.
    */
-  start(now) {
+  start(now, startedByLooper = false) {
     this.reset();
-    this.origin = Math.max(0, ceilToGrid(now - START_TOLERANCE, beatsPerBar(this.signature)));
+    const bar = beatsPerBar(this.signature);
     this.lastNow = now;
+    this.origin = startedByLooper
+      ? Math.max(0, floorToGrid(now + START_TOLERANCE, bar))
+      : Math.max(0, ceilToGrid(now - START_TOLERANCE, bar));
+  }
+
+  /**
+   * Tracks that record by themselves at a bar switch to manual start (REC).
+   * Returns their ids, so the adapter can update the track devices.
+   */
+  switchBarStartsToManual() {
+    const ids = [];
+    for (const track of this.tracks.values()) {
+      if (track.settings.startMode !== "bar") continue;
+      track.settings = normalizeTrackSettings(Object.assign({}, track.settings, { startMode: "manual" }));
+      ids.push(track.id);
+    }
+    return ids;
+  }
+
+  /** Length in beats of the track's planned recording, or null for a free one. */
+  recordLength(id) {
+    const track = this.requireTrack(id);
+    return isPlanned(track) ? track.settings.lengthBars * beatsPerBar(this.signature) : null;
+  }
+
+  /**
+   * A recording launched while the transport was stopped (which starts it) is
+   * running since `start`. It ends after its planned length or, if free, on REC.
+   */
+  markRecording(id, start) {
+    const track = this.requireTrack(id);
+    const length = this.recordLength(id);
+    track.state = TrackState.RECORDING;
+    track.previousTake = track.hasTake ? track.take : null;
+    track.take = { start, length };
+    track.events = length === null ? [] : [{ kind: "recordEnd", at: start + length }];
   }
 
   /** Song time of the start of a plan bar. */
@@ -524,7 +579,7 @@ class Looper {
 
   /** Free recordings have no length (null) until they are closed. */
   scheduleRecord(track, start) {
-    const length = isPlanned(track) ? track.settings.lengthBars * beatsPerBar(this.signature) : null;
+    const length = this.recordLength(track.id);
     track.state = TrackState.RECORD_QUEUED;
     track.previousTake = track.hasTake ? track.take : null;
     track.take = { start, length };
@@ -823,6 +878,7 @@ module.exports = {
   PLAY_STOP_STOPS_STATES,
   TRACK_BUTTONS,
   START_MODES,
+  MIN_START_BAR,
   PLAYBACK_MODES,
   DEFAULT_TRACK_SETTINGS,
   TrackState,
@@ -833,8 +889,10 @@ module.exports = {
   barToBeat,
   beatToBar,
   nextBoundary,
+  floorToGrid,
   ceilToGrid,
   roundToGrid,
+  EPSILON,
   normalizeTrackSettings,
   describePlan,
   describePlayback,
