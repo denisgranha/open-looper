@@ -9,6 +9,14 @@ Session view (arms the track, launches recording into an empty clip slot with a
 fixed length, stops and relaunches). Live takes care of latency,
 monitoring, warping and saving, and every take ends up as a normal clip.
 
+## Video tutorial
+
+[![Open Looper tutorial on YouTube](https://img.youtube.com/vi/jb6NPHGmqGo/maxresdefault.jpg)](https://youtu.be/jb6NPHGmqGo)
+
+[Watch the tutorial on YouTube](https://youtu.be/jb6NPHGmqGo): installation,
+manual and automatic recording, playback modes and a live performance with it
+(subtitles in English and Spanish).
+
 ## Requirements
 
 - Ableton Live 12 Suite (or Standard with Max for Live), with Max 9 (the `v8`
